@@ -31,6 +31,10 @@ enum UtDisablementCode {
 
   UNDER_AVIATION_FLYOVER_LIMITS = 15;
 
+  BLOCKED_AREA = 16;
+
+  OUTSIDE_HOME_REGION = 17;
+
   reserved 5, 9;
 
   reserved "INVALID_COUNTRY", "UNLICENSED_COUNTRY";

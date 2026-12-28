@@ -92,6 +92,8 @@ pub enum User {
     GuestLan = 6,
     SensitiveCommanding = 7,
     LanTls = 8,
+    #[deprecated]
+    CloudIndia = 9,
 }
 impl User {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -109,6 +111,8 @@ impl User {
             Self::GuestLan => "GUEST_LAN",
             Self::SensitiveCommanding => "SENSITIVE_COMMANDING",
             Self::LanTls => "LAN_TLS",
+            #[allow(deprecated)]
+            Self::CloudIndia => "CLOUD_INDIA",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -123,6 +127,7 @@ impl User {
             "GUEST_LAN" => Some(Self::GuestLan),
             "SENSITIVE_COMMANDING" => Some(Self::SensitiveCommanding),
             "LAN_TLS" => Some(Self::LanTls),
+            "CLOUD_INDIA" => Some(#[allow(deprecated)] Self::CloudIndia),
             _ => None,
         }
     }
@@ -134,6 +139,8 @@ pub struct DeviceInfo {
     pub id: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub hardware_version: ::prost::alloc::string::String,
+    #[prost(enumeration = "HardwareIndex", tag = "16")]
+    pub hardware_index: i32,
     #[prost(int32, tag = "14")]
     pub board_rev: i32,
     #[prost(string, tag = "3")]
@@ -154,6 +161,8 @@ pub struct DeviceInfo {
     pub bootcount: i32,
     #[prost(int32, tag = "9")]
     pub anti_rollback_version: i32,
+    #[prost(int32, tag = "17")]
+    pub inactive_anti_rollback_version: i32,
     #[prost(bool, tag = "10")]
     pub is_hitl: bool,
     #[prost(message, optional, tag = "1001")]
@@ -363,7 +372,7 @@ pub mod ethernet_network_interface {
     }
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
-#[derive(Clone, Copy, PartialEq, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct WifiNetworkInterface {
     #[prost(message, optional, tag = "2")]
     pub invalid_packet_counts: ::core::option::Option<
@@ -379,6 +388,8 @@ pub struct WifiNetworkInterface {
     pub signal_level: f64,
     #[prost(double, tag = "6")]
     pub noise_level: f64,
+    #[prost(message, repeated, tag = "10")]
+    pub links: ::prost::alloc::vec::Vec<wifi_network_interface::WirelessLink>,
 }
 /// Nested message and enum types in `WifiNetworkInterface`.
 pub mod wifi_network_interface {
@@ -395,6 +406,16 @@ pub mod wifi_network_interface {
         pub tx_excessive_retries: u32,
         #[prost(uint32, tag = "5")]
         pub invalid_misc: u32,
+    }
+    #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+    #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct WirelessLink {
+        #[prost(enumeration = "super::WirelessBand", tag = "1")]
+        pub band: i32,
+        #[prost(uint32, tag = "2")]
+        pub channel: u32,
+        #[prost(uint32, tag = "3")]
+        pub bandwidth: u32,
     }
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
@@ -464,26 +485,6 @@ pub struct SoftwareUpdateRequest {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SoftwareUpdateResponse {}
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct RouterInfo {
-    #[prost(enumeration = "RouterRole", tag = "1")]
-    pub role: i32,
-    #[prost(int64, tag = "2")]
-    pub last_seen: i64,
-}
-#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct UxEvent {
-    #[prost(enumeration = "EventSeverity", tag = "1")]
-    pub severity: i32,
-    #[prost(enumeration = "EventReason", tag = "2")]
-    pub reason: i32,
-    #[prost(int64, tag = "3")]
-    pub start_timestamp_ns: i64,
-    #[prost(uint64, tag = "4")]
-    pub duration_ns: u64,
-}
-#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct EventLog {
     #[prost(message, repeated, tag = "1")]
@@ -494,34 +495,168 @@ pub struct EventLog {
     pub current_timestamp_ns: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct UxEvent {
+    #[prost(enumeration = "EventSeverity", tag = "1")]
+    pub severity: i32,
+    #[prost(enumeration = "EventReason", tag = "2")]
+    pub reason: i32,
+    #[prost(int64, tag = "3")]
+    pub start_timestamp_ns: i64,
+    #[prost(uint64, tag = "4")]
+    pub duration_ns: u64,
+    #[prost(string, tag = "12")]
+    pub device_id: ::prost::alloc::string::String,
+    #[prost(oneof = "ux_event::Metadata", tags = "5, 6, 7, 8, 9, 10, 11")]
+    pub metadata: ::core::option::Option<ux_event::Metadata>,
+}
+/// Nested message and enum types in `UXEvent`.
+pub mod ux_event {
+    #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum Metadata {
+        #[prost(message, tag = "5")]
+        ClientReconnectingOftenMetadata(super::ClientReconnectingOftenMetadata),
+        #[prost(message, tag = "6")]
+        ClientSwitchingBandMetadata(super::ClientSwitchingBandMetadata),
+        #[prost(message, tag = "7")]
+        ClientSwitchingUpstreamMacMetadata(super::ClientSwitchingUpstreamMacMetadata),
+        #[deprecated]
+        #[prost(message, tag = "8")]
+        MeshConnectionChangingMetadata(super::MeshConnectionChangingMetadata),
+        #[prost(message, tag = "9")]
+        MeshBackhaulLowPhyMetadata(super::MeshBackhaulLowPhyMetadata),
+        #[prost(message, tag = "10")]
+        HighOverlappingBssMetadata(super::HighOverlappingBssMetadata),
+        #[prost(message, tag = "11")]
+        ClientExcessiveNetworkConnectionsMetadata(
+            super::ClientExcessiveNetworkConnectionsMetadata,
+        ),
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ClientReconnectingOftenMetadata {
+    #[prost(uint32, tag = "1")]
+    pub client_id: u32,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ClientExcessiveNetworkConnectionsMetadata {
+    #[prost(uint32, tag = "1")]
+    pub client_id: u32,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ClientSwitchingBandMetadata {
+    #[prost(uint32, tag = "1")]
+    pub client_id: u32,
+    #[prost(string, tag = "2")]
+    pub from_band: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub to_band: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ClientSwitchingUpstreamMacMetadata {
+    #[prost(uint32, tag = "1")]
+    pub client_id: u32,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MeshConnectionChangingMetadata {
+    #[deprecated]
+    #[prost(string, tag = "1")]
+    pub repeater_id: ::prost::alloc::string::String,
+    #[deprecated]
+    #[prost(enumeration = "MeshConnectionChange", tag = "2")]
+    pub change: i32,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MeshBackhaulLowPhyMetadata {
+    #[prost(string, repeated, tag = "1")]
+    pub repeater_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HighOverlappingBssStats {
+    #[prost(string, tag = "1")]
+    pub iface: ::prost::alloc::string::String,
+    #[prost(uint32, tag = "2")]
+    pub average_overlapping_bss_percentage: u32,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HighOverlappingBssMetadata {
+    #[prost(message, repeated, tag = "1")]
+    pub high_overlapping_bss_stats: ::prost::alloc::vec::Vec<HighOverlappingBssStats>,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
-pub enum RouterRole {
-    Unspecified = 0,
-    Controller = 1,
-    Repeater = 2,
-    Bypassed = 3,
+pub enum BootReason {
+    Unknown = 0,
+    Forgotten = 1,
+    PowerCycle = 2,
+    Command = 3,
+    SoftwareUpdate = 4,
+    ConfigUpdate = 5,
+    UptimeFdir = 6,
+    RepeaterFdir = 7,
+    AviationEthWanFdir = 8,
+    KernelPanic = 9,
+    IntentionalKernelPanic = 14,
+    McuBringupFailedFdir = 11,
+    AviationOutageFdir = 12,
+    SoftwareWatchdog = 13,
+    HardwareWatchdog = 15,
+    RepeaterUntrustedFdir = 16,
 }
-impl RouterRole {
+impl BootReason {
     /// String value of the enum field names used in the ProtoBuf definition.
     ///
     /// The values are not transformed in any way and thus are considered stable
     /// (if the ProtoBuf definition does not change) and safe for programmatic use.
     pub fn as_str_name(&self) -> &'static str {
         match self {
-            Self::Unspecified => "UNSPECIFIED",
-            Self::Controller => "CONTROLLER",
-            Self::Repeater => "REPEATER",
-            Self::Bypassed => "BYPASSED",
+            Self::Unknown => "BOOT_REASON_UNKNOWN",
+            Self::Forgotten => "FORGOTTEN",
+            Self::PowerCycle => "POWER_CYCLE",
+            Self::Command => "COMMAND",
+            Self::SoftwareUpdate => "SOFTWARE_UPDATE",
+            Self::ConfigUpdate => "CONFIG_UPDATE",
+            Self::UptimeFdir => "UPTIME_FDIR",
+            Self::RepeaterFdir => "REPEATER_FDIR",
+            Self::AviationEthWanFdir => "AVIATION_ETH_WAN_FDIR",
+            Self::KernelPanic => "KERNEL_PANIC",
+            Self::IntentionalKernelPanic => "INTENTIONAL_KERNEL_PANIC",
+            Self::McuBringupFailedFdir => "MCU_BRINGUP_FAILED_FDIR",
+            Self::AviationOutageFdir => "AVIATION_OUTAGE_FDIR",
+            Self::SoftwareWatchdog => "SOFTWARE_WATCHDOG",
+            Self::HardwareWatchdog => "HARDWARE_WATCHDOG",
+            Self::RepeaterUntrustedFdir => "REPEATER_UNTRUSTED_FDIR",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
-            "UNSPECIFIED" => Some(Self::Unspecified),
-            "CONTROLLER" => Some(Self::Controller),
-            "REPEATER" => Some(Self::Repeater),
-            "BYPASSED" => Some(Self::Bypassed),
+            "BOOT_REASON_UNKNOWN" => Some(Self::Unknown),
+            "FORGOTTEN" => Some(Self::Forgotten),
+            "POWER_CYCLE" => Some(Self::PowerCycle),
+            "COMMAND" => Some(Self::Command),
+            "SOFTWARE_UPDATE" => Some(Self::SoftwareUpdate),
+            "CONFIG_UPDATE" => Some(Self::ConfigUpdate),
+            "UPTIME_FDIR" => Some(Self::UptimeFdir),
+            "REPEATER_FDIR" => Some(Self::RepeaterFdir),
+            "AVIATION_ETH_WAN_FDIR" => Some(Self::AviationEthWanFdir),
+            "KERNEL_PANIC" => Some(Self::KernelPanic),
+            "INTENTIONAL_KERNEL_PANIC" => Some(Self::IntentionalKernelPanic),
+            "MCU_BRINGUP_FAILED_FDIR" => Some(Self::McuBringupFailedFdir),
+            "AVIATION_OUTAGE_FDIR" => Some(Self::AviationOutageFdir),
+            "SOFTWARE_WATCHDOG" => Some(Self::SoftwareWatchdog),
+            "HARDWARE_WATCHDOG" => Some(Self::HardwareWatchdog),
+            "REPEATER_UNTRUSTED_FDIR" => Some(Self::RepeaterUntrustedFdir),
             _ => None,
         }
     }
@@ -529,29 +664,29 @@ impl RouterRole {
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
-pub enum AccountShard {
-    Unknown = 0,
-    Default = 1,
-    India = 2,
+pub enum WirelessBand {
+    RfUnknown = 0,
+    Rf2ghz = 1,
+    Rf5ghz = 2,
 }
-impl AccountShard {
+impl WirelessBand {
     /// String value of the enum field names used in the ProtoBuf definition.
     ///
     /// The values are not transformed in any way and thus are considered stable
     /// (if the ProtoBuf definition does not change) and safe for programmatic use.
     pub fn as_str_name(&self) -> &'static str {
         match self {
-            Self::Unknown => "ACCOUNT_SHARD_UNKNOWN",
-            Self::Default => "ACCOUNT_SHARD_DEFAULT",
-            Self::India => "ACCOUNT_SHARD_INDIA",
+            Self::RfUnknown => "RF_UNKNOWN",
+            Self::Rf2ghz => "RF_2GHZ",
+            Self::Rf5ghz => "RF_5GHZ",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
-            "ACCOUNT_SHARD_UNKNOWN" => Some(Self::Unknown),
-            "ACCOUNT_SHARD_DEFAULT" => Some(Self::Default),
-            "ACCOUNT_SHARD_INDIA" => Some(Self::India),
+            "RF_UNKNOWN" => Some(Self::RfUnknown),
+            "RF_2GHZ" => Some(Self::Rf2ghz),
+            "RF_5GHZ" => Some(Self::Rf5ghz),
             _ => None,
         }
     }
@@ -597,6 +732,7 @@ pub enum EventReason {
     OutageUnknown = 1,
     OutageBooting = 2,
     OutageStowed = 3,
+    OutageInhibitRf = 50,
     OutageThermalShutdown = 4,
     OutageNoSchedule = 5,
     OutageNoSats = 6,
@@ -605,6 +741,20 @@ pub enum EventReason {
     OutageNoPings = 9,
     OutageSleeping = 10,
     OutageMovingWhileNotAllowed = 11,
+    OutageSkySearch = 19,
+    UtAlertRainSnrPersistentlyLow = 22,
+    UtAlertEthNoLink = 23,
+    UtAlertEthSlowLink = 24,
+    UtAlertEthSlowLink100 = 25,
+    UtAlertUserReportedIssue = 52,
+    UtAlertBatteryNearTempShutdown = 54,
+    UtAlertBatteryTempChargingDisabled = 55,
+    UtAlertBatteryTempChargingCapped = 56,
+    UtAlertUsbcAttachedMoistureFault = 57,
+    UtAlertUsbcUnattachedMoistureFault = 58,
+    UtAlertBatteryPowerUnderPercent = 59,
+    UtAlertBatteryFullyCharged = 60,
+    UtAlertBatteryLossOfExtPowerAutoOff = 61,
     HighDownlinkPacketLoss = 12,
     RouterFactoryReset = 13,
     RouterReboot = 14,
@@ -612,13 +762,8 @@ pub enum EventReason {
     RouterConfigUpdate = 16,
     RouterSoftwareUpdate = 17,
     RouterThermalThrottled = 18,
-    OutageSkySearch = 19,
     RouterRebootConfigUpdate = 20,
     RouterPublicIpv4Change = 21,
-    UtAlertRainSnrPersistentlyLow = 22,
-    UtAlertEthNoLink = 23,
-    UtAlertEthSlowLink = 24,
-    UtAlertEthSlowLink100 = 25,
     RouterPopIpv4PingDrop = 26,
     RouterPopIpv6PingDrop = 27,
     RouterLanEthHighPacketLoss = 28,
@@ -627,12 +772,27 @@ pub enum EventReason {
     RouterDhcpServerExhausted = 31,
     RouterDnsIpv4ServerFailToStart = 32,
     RouterDnsIpv6ServerFailToStart = 33,
+    #[deprecated]
     RouterSetCustomDnsDisallowed = 34,
+    #[deprecated]
     RouterSetCustomDnsAllowed = 35,
     RouterMaxWirelessClients = 36,
     RouterMax5ghighWirelessClients = 37,
     RouterMeshTopologyChangingOften = 38,
     RouterConntrackFull = 39,
+    RouterDishPingDrop = 40,
+    RouterUtConnectedToLan = 41,
+    ClientReconnectingOften = 42,
+    ClientSwitchingBand = 43,
+    ClientSwitchingUpstreamMac = 44,
+    #[deprecated]
+    RouterMeshConnectionChanging = 45,
+    MeshBackhaulLowPhy = 46,
+    RouterHighOverlappingBss = 47,
+    ClientExcessiveNetworkConnections = 48,
+    RouterLanEthLowSpeed = 49,
+    RouterMeshBackhaulFlapping = 51,
+    RouterWanEthDownFdir = 53,
 }
 impl EventReason {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -645,6 +805,7 @@ impl EventReason {
             Self::OutageUnknown => "EVENT_REASON_OUTAGE_UNKNOWN",
             Self::OutageBooting => "EVENT_REASON_OUTAGE_BOOTING",
             Self::OutageStowed => "EVENT_REASON_OUTAGE_STOWED",
+            Self::OutageInhibitRf => "EVENT_REASON_OUTAGE_INHIBIT_RF",
             Self::OutageThermalShutdown => "EVENT_REASON_OUTAGE_THERMAL_SHUTDOWN",
             Self::OutageNoSchedule => "EVENT_REASON_OUTAGE_NO_SCHEDULE",
             Self::OutageNoSats => "EVENT_REASON_OUTAGE_NO_SATS",
@@ -655,6 +816,38 @@ impl EventReason {
             Self::OutageMovingWhileNotAllowed => {
                 "EVENT_REASON_OUTAGE_MOVING_WHILE_NOT_ALLOWED"
             }
+            Self::OutageSkySearch => "EVENT_REASON_OUTAGE_SKY_SEARCH",
+            Self::UtAlertRainSnrPersistentlyLow => {
+                "EVENT_REASON_UT_ALERT_RAIN_SNR_PERSISTENTLY_LOW"
+            }
+            Self::UtAlertEthNoLink => "EVENT_REASON_UT_ALERT_ETH_NO_LINK",
+            Self::UtAlertEthSlowLink => "EVENT_REASON_UT_ALERT_ETH_SLOW_LINK",
+            Self::UtAlertEthSlowLink100 => "EVENT_REASON_UT_ALERT_ETH_SLOW_LINK_100",
+            Self::UtAlertUserReportedIssue => "EVENT_REASON_UT_ALERT_USER_REPORTED_ISSUE",
+            Self::UtAlertBatteryNearTempShutdown => {
+                "EVENT_REASON_UT_ALERT_BATTERY_NEAR_TEMP_SHUTDOWN"
+            }
+            Self::UtAlertBatteryTempChargingDisabled => {
+                "EVENT_REASON_UT_ALERT_BATTERY_TEMP_CHARGING_DISABLED"
+            }
+            Self::UtAlertBatteryTempChargingCapped => {
+                "EVENT_REASON_UT_ALERT_BATTERY_TEMP_CHARGING_CAPPED"
+            }
+            Self::UtAlertUsbcAttachedMoistureFault => {
+                "EVENT_REASON_UT_ALERT_USBC_ATTACHED_MOISTURE_FAULT"
+            }
+            Self::UtAlertUsbcUnattachedMoistureFault => {
+                "EVENT_REASON_UT_ALERT_USBC_UNATTACHED_MOISTURE_FAULT"
+            }
+            Self::UtAlertBatteryPowerUnderPercent => {
+                "EVENT_REASON_UT_ALERT_BATTERY_POWER_UNDER_PERCENT"
+            }
+            Self::UtAlertBatteryFullyCharged => {
+                "EVENT_REASON_UT_ALERT_BATTERY_FULLY_CHARGED"
+            }
+            Self::UtAlertBatteryLossOfExtPowerAutoOff => {
+                "EVENT_REASON_UT_ALERT_BATTERY_LOSS_OF_EXT_POWER_AUTO_OFF"
+            }
             Self::HighDownlinkPacketLoss => "EVENT_REASON_HIGH_DOWNLINK_PACKET_LOSS",
             Self::RouterFactoryReset => "EVENT_REASON_ROUTER_FACTORY_RESET",
             Self::RouterReboot => "EVENT_REASON_ROUTER_REBOOT",
@@ -662,15 +855,8 @@ impl EventReason {
             Self::RouterConfigUpdate => "EVENT_REASON_ROUTER_CONFIG_UPDATE",
             Self::RouterSoftwareUpdate => "EVENT_REASON_ROUTER_SOFTWARE_UPDATE",
             Self::RouterThermalThrottled => "EVENT_REASON_ROUTER_THERMAL_THROTTLED",
-            Self::OutageSkySearch => "EVENT_REASON_OUTAGE_SKY_SEARCH",
             Self::RouterRebootConfigUpdate => "EVENT_REASON_ROUTER_REBOOT_CONFIG_UPDATE",
             Self::RouterPublicIpv4Change => "EVENT_REASON_ROUTER_PUBLIC_IPV4_CHANGE",
-            Self::UtAlertRainSnrPersistentlyLow => {
-                "EVENT_REASON_UT_ALERT_RAIN_SNR_PERSISTENTLY_LOW"
-            }
-            Self::UtAlertEthNoLink => "EVENT_REASON_UT_ALERT_ETH_NO_LINK",
-            Self::UtAlertEthSlowLink => "EVENT_REASON_UT_ALERT_ETH_SLOW_LINK",
-            Self::UtAlertEthSlowLink100 => "EVENT_REASON_UT_ALERT_ETH_SLOW_LINK_100",
             Self::RouterPopIpv4PingDrop => "EVENT_REASON_ROUTER_POP_IPV4_PING_DROP",
             Self::RouterPopIpv6PingDrop => "EVENT_REASON_ROUTER_POP_IPV6_PING_DROP",
             Self::RouterLanEthHighPacketLoss => {
@@ -691,9 +877,11 @@ impl EventReason {
             Self::RouterDnsIpv6ServerFailToStart => {
                 "EVENT_REASON_ROUTER_DNS_IPV6_SERVER_FAIL_TO_START"
             }
+            #[allow(deprecated)]
             Self::RouterSetCustomDnsDisallowed => {
                 "EVENT_REASON_ROUTER_SET_CUSTOM_DNS_DISALLOWED"
             }
+            #[allow(deprecated)]
             Self::RouterSetCustomDnsAllowed => {
                 "EVENT_REASON_ROUTER_SET_CUSTOM_DNS_ALLOWED"
             }
@@ -705,6 +893,27 @@ impl EventReason {
                 "EVENT_REASON_ROUTER_MESH_TOPOLOGY_CHANGING_OFTEN"
             }
             Self::RouterConntrackFull => "EVENT_REASON_ROUTER_CONNTRACK_FULL",
+            Self::RouterDishPingDrop => "EVENT_REASON_ROUTER_DISH_PING_DROP",
+            Self::RouterUtConnectedToLan => "EVENT_REASON_ROUTER_UT_CONNECTED_TO_LAN",
+            Self::ClientReconnectingOften => "EVENT_REASON_CLIENT_RECONNECTING_OFTEN",
+            Self::ClientSwitchingBand => "EVENT_REASON_CLIENT_SWITCHING_BAND",
+            Self::ClientSwitchingUpstreamMac => {
+                "EVENT_REASON_CLIENT_SWITCHING_UPSTREAM_MAC"
+            }
+            #[allow(deprecated)]
+            Self::RouterMeshConnectionChanging => {
+                "EVENT_REASON_ROUTER_MESH_CONNECTION_CHANGING"
+            }
+            Self::MeshBackhaulLowPhy => "EVENT_REASON_MESH_BACKHAUL_LOW_PHY",
+            Self::RouterHighOverlappingBss => "EVENT_REASON_ROUTER_HIGH_OVERLAPPING_BSS",
+            Self::ClientExcessiveNetworkConnections => {
+                "EVENT_REASON_CLIENT_EXCESSIVE_NETWORK_CONNECTIONS"
+            }
+            Self::RouterLanEthLowSpeed => "EVENT_REASON_ROUTER_LAN_ETH_LOW_SPEED",
+            Self::RouterMeshBackhaulFlapping => {
+                "EVENT_REASON_ROUTER_MESH_BACKHAUL_FLAPPING"
+            }
+            Self::RouterWanEthDownFdir => "EVENT_REASON_ROUTER_WAN_ETH_DOWN_FDIR",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -714,6 +923,7 @@ impl EventReason {
             "EVENT_REASON_OUTAGE_UNKNOWN" => Some(Self::OutageUnknown),
             "EVENT_REASON_OUTAGE_BOOTING" => Some(Self::OutageBooting),
             "EVENT_REASON_OUTAGE_STOWED" => Some(Self::OutageStowed),
+            "EVENT_REASON_OUTAGE_INHIBIT_RF" => Some(Self::OutageInhibitRf),
             "EVENT_REASON_OUTAGE_THERMAL_SHUTDOWN" => Some(Self::OutageThermalShutdown),
             "EVENT_REASON_OUTAGE_NO_SCHEDULE" => Some(Self::OutageNoSchedule),
             "EVENT_REASON_OUTAGE_NO_SATS" => Some(Self::OutageNoSats),
@@ -724,6 +934,42 @@ impl EventReason {
             "EVENT_REASON_OUTAGE_MOVING_WHILE_NOT_ALLOWED" => {
                 Some(Self::OutageMovingWhileNotAllowed)
             }
+            "EVENT_REASON_OUTAGE_SKY_SEARCH" => Some(Self::OutageSkySearch),
+            "EVENT_REASON_UT_ALERT_RAIN_SNR_PERSISTENTLY_LOW" => {
+                Some(Self::UtAlertRainSnrPersistentlyLow)
+            }
+            "EVENT_REASON_UT_ALERT_ETH_NO_LINK" => Some(Self::UtAlertEthNoLink),
+            "EVENT_REASON_UT_ALERT_ETH_SLOW_LINK" => Some(Self::UtAlertEthSlowLink),
+            "EVENT_REASON_UT_ALERT_ETH_SLOW_LINK_100" => {
+                Some(Self::UtAlertEthSlowLink100)
+            }
+            "EVENT_REASON_UT_ALERT_USER_REPORTED_ISSUE" => {
+                Some(Self::UtAlertUserReportedIssue)
+            }
+            "EVENT_REASON_UT_ALERT_BATTERY_NEAR_TEMP_SHUTDOWN" => {
+                Some(Self::UtAlertBatteryNearTempShutdown)
+            }
+            "EVENT_REASON_UT_ALERT_BATTERY_TEMP_CHARGING_DISABLED" => {
+                Some(Self::UtAlertBatteryTempChargingDisabled)
+            }
+            "EVENT_REASON_UT_ALERT_BATTERY_TEMP_CHARGING_CAPPED" => {
+                Some(Self::UtAlertBatteryTempChargingCapped)
+            }
+            "EVENT_REASON_UT_ALERT_USBC_ATTACHED_MOISTURE_FAULT" => {
+                Some(Self::UtAlertUsbcAttachedMoistureFault)
+            }
+            "EVENT_REASON_UT_ALERT_USBC_UNATTACHED_MOISTURE_FAULT" => {
+                Some(Self::UtAlertUsbcUnattachedMoistureFault)
+            }
+            "EVENT_REASON_UT_ALERT_BATTERY_POWER_UNDER_PERCENT" => {
+                Some(Self::UtAlertBatteryPowerUnderPercent)
+            }
+            "EVENT_REASON_UT_ALERT_BATTERY_FULLY_CHARGED" => {
+                Some(Self::UtAlertBatteryFullyCharged)
+            }
+            "EVENT_REASON_UT_ALERT_BATTERY_LOSS_OF_EXT_POWER_AUTO_OFF" => {
+                Some(Self::UtAlertBatteryLossOfExtPowerAutoOff)
+            }
             "EVENT_REASON_HIGH_DOWNLINK_PACKET_LOSS" => {
                 Some(Self::HighDownlinkPacketLoss)
             }
@@ -733,20 +979,11 @@ impl EventReason {
             "EVENT_REASON_ROUTER_CONFIG_UPDATE" => Some(Self::RouterConfigUpdate),
             "EVENT_REASON_ROUTER_SOFTWARE_UPDATE" => Some(Self::RouterSoftwareUpdate),
             "EVENT_REASON_ROUTER_THERMAL_THROTTLED" => Some(Self::RouterThermalThrottled),
-            "EVENT_REASON_OUTAGE_SKY_SEARCH" => Some(Self::OutageSkySearch),
             "EVENT_REASON_ROUTER_REBOOT_CONFIG_UPDATE" => {
                 Some(Self::RouterRebootConfigUpdate)
             }
             "EVENT_REASON_ROUTER_PUBLIC_IPV4_CHANGE" => {
                 Some(Self::RouterPublicIpv4Change)
-            }
-            "EVENT_REASON_UT_ALERT_RAIN_SNR_PERSISTENTLY_LOW" => {
-                Some(Self::UtAlertRainSnrPersistentlyLow)
-            }
-            "EVENT_REASON_UT_ALERT_ETH_NO_LINK" => Some(Self::UtAlertEthNoLink),
-            "EVENT_REASON_UT_ALERT_ETH_SLOW_LINK" => Some(Self::UtAlertEthSlowLink),
-            "EVENT_REASON_UT_ALERT_ETH_SLOW_LINK_100" => {
-                Some(Self::UtAlertEthSlowLink100)
             }
             "EVENT_REASON_ROUTER_POP_IPV4_PING_DROP" => Some(Self::RouterPopIpv4PingDrop),
             "EVENT_REASON_ROUTER_POP_IPV6_PING_DROP" => Some(Self::RouterPopIpv6PingDrop),
@@ -769,10 +1006,10 @@ impl EventReason {
                 Some(Self::RouterDnsIpv6ServerFailToStart)
             }
             "EVENT_REASON_ROUTER_SET_CUSTOM_DNS_DISALLOWED" => {
-                Some(Self::RouterSetCustomDnsDisallowed)
+                Some(#[allow(deprecated)] Self::RouterSetCustomDnsDisallowed)
             }
             "EVENT_REASON_ROUTER_SET_CUSTOM_DNS_ALLOWED" => {
-                Some(Self::RouterSetCustomDnsAllowed)
+                Some(#[allow(deprecated)] Self::RouterSetCustomDnsAllowed)
             }
             "EVENT_REASON_ROUTER_MAX_WIRELESS_CLIENTS" => {
                 Some(Self::RouterMaxWirelessClients)
@@ -784,6 +1021,32 @@ impl EventReason {
                 Some(Self::RouterMeshTopologyChangingOften)
             }
             "EVENT_REASON_ROUTER_CONNTRACK_FULL" => Some(Self::RouterConntrackFull),
+            "EVENT_REASON_ROUTER_DISH_PING_DROP" => Some(Self::RouterDishPingDrop),
+            "EVENT_REASON_ROUTER_UT_CONNECTED_TO_LAN" => {
+                Some(Self::RouterUtConnectedToLan)
+            }
+            "EVENT_REASON_CLIENT_RECONNECTING_OFTEN" => {
+                Some(Self::ClientReconnectingOften)
+            }
+            "EVENT_REASON_CLIENT_SWITCHING_BAND" => Some(Self::ClientSwitchingBand),
+            "EVENT_REASON_CLIENT_SWITCHING_UPSTREAM_MAC" => {
+                Some(Self::ClientSwitchingUpstreamMac)
+            }
+            "EVENT_REASON_ROUTER_MESH_CONNECTION_CHANGING" => {
+                Some(#[allow(deprecated)] Self::RouterMeshConnectionChanging)
+            }
+            "EVENT_REASON_MESH_BACKHAUL_LOW_PHY" => Some(Self::MeshBackhaulLowPhy),
+            "EVENT_REASON_ROUTER_HIGH_OVERLAPPING_BSS" => {
+                Some(Self::RouterHighOverlappingBss)
+            }
+            "EVENT_REASON_CLIENT_EXCESSIVE_NETWORK_CONNECTIONS" => {
+                Some(Self::ClientExcessiveNetworkConnections)
+            }
+            "EVENT_REASON_ROUTER_LAN_ETH_LOW_SPEED" => Some(Self::RouterLanEthLowSpeed),
+            "EVENT_REASON_ROUTER_MESH_BACKHAUL_FLAPPING" => {
+                Some(Self::RouterMeshBackhaulFlapping)
+            }
+            "EVENT_REASON_ROUTER_WAN_ETH_DOWN_FDIR" => Some(Self::RouterWanEthDownFdir),
             _ => None,
         }
     }
@@ -791,65 +1054,121 @@ impl EventReason {
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
-pub enum BootReason {
-    Unknown = 0,
-    Forgotten = 1,
-    PowerCycle = 2,
-    Command = 3,
-    SoftwareUpdate = 4,
-    ConfigUpdate = 5,
-    UptimeFdir = 6,
-    RepeaterFdir = 7,
-    AviationEthWanFdir = 8,
-    KernelPanic = 9,
-    IntentionalKernelPanic = 14,
-    McuBringupFailedFdir = 11,
-    AviationOutageFdir = 12,
-    SoftwareWatchdog = 13,
-    HardwareWatchdog = 15,
+pub enum MeshConnectionChange {
+    #[deprecated]
+    RepeaterChangeUnknown = 0,
+    #[deprecated]
+    RepeaterChangeDisconnected = 1,
 }
-impl BootReason {
+impl MeshConnectionChange {
     /// String value of the enum field names used in the ProtoBuf definition.
     ///
     /// The values are not transformed in any way and thus are considered stable
     /// (if the ProtoBuf definition does not change) and safe for programmatic use.
     pub fn as_str_name(&self) -> &'static str {
         match self {
-            Self::Unknown => "BOOT_REASON_UNKNOWN",
-            Self::Forgotten => "FORGOTTEN",
-            Self::PowerCycle => "POWER_CYCLE",
-            Self::Command => "COMMAND",
-            Self::SoftwareUpdate => "SOFTWARE_UPDATE",
-            Self::ConfigUpdate => "CONFIG_UPDATE",
-            Self::UptimeFdir => "UPTIME_FDIR",
-            Self::RepeaterFdir => "REPEATER_FDIR",
-            Self::AviationEthWanFdir => "AVIATION_ETH_WAN_FDIR",
-            Self::KernelPanic => "KERNEL_PANIC",
-            Self::IntentionalKernelPanic => "INTENTIONAL_KERNEL_PANIC",
-            Self::McuBringupFailedFdir => "MCU_BRINGUP_FAILED_FDIR",
-            Self::AviationOutageFdir => "AVIATION_OUTAGE_FDIR",
-            Self::SoftwareWatchdog => "SOFTWARE_WATCHDOG",
-            Self::HardwareWatchdog => "HARDWARE_WATCHDOG",
+            #[allow(deprecated)]
+            Self::RepeaterChangeUnknown => "REPEATER_CHANGE_UNKNOWN",
+            #[allow(deprecated)]
+            Self::RepeaterChangeDisconnected => "REPEATER_CHANGE_DISCONNECTED",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
-            "BOOT_REASON_UNKNOWN" => Some(Self::Unknown),
-            "FORGOTTEN" => Some(Self::Forgotten),
-            "POWER_CYCLE" => Some(Self::PowerCycle),
-            "COMMAND" => Some(Self::Command),
-            "SOFTWARE_UPDATE" => Some(Self::SoftwareUpdate),
-            "CONFIG_UPDATE" => Some(Self::ConfigUpdate),
-            "UPTIME_FDIR" => Some(Self::UptimeFdir),
-            "REPEATER_FDIR" => Some(Self::RepeaterFdir),
-            "AVIATION_ETH_WAN_FDIR" => Some(Self::AviationEthWanFdir),
-            "KERNEL_PANIC" => Some(Self::KernelPanic),
-            "INTENTIONAL_KERNEL_PANIC" => Some(Self::IntentionalKernelPanic),
-            "MCU_BRINGUP_FAILED_FDIR" => Some(Self::McuBringupFailedFdir),
-            "AVIATION_OUTAGE_FDIR" => Some(Self::AviationOutageFdir),
-            "SOFTWARE_WATCHDOG" => Some(Self::SoftwareWatchdog),
-            "HARDWARE_WATCHDOG" => Some(Self::HardwareWatchdog),
+            "REPEATER_CHANGE_UNKNOWN" => {
+                Some(#[allow(deprecated)] Self::RepeaterChangeUnknown)
+            }
+            "REPEATER_CHANGE_DISCONNECTED" => {
+                Some(#[allow(deprecated)] Self::RepeaterChangeDisconnected)
+            }
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum HardwareIndex {
+    UnknownHardwareIndex = 0,
+    RouterGen1 = 1010,
+    RouterGen2 = 1020,
+    RouterMiniCohoused1 = 1021,
+    RouterBlock2Or3 = 1022,
+    RouterGen3 = 1030,
+    RouterBlock4 = 1031,
+    RouterBlock4p1 = 1032,
+    RouterMini1 = 1040,
+    RouterMiniCohoused2 = 1041,
+    RouterGen4 = 1050,
+}
+impl HardwareIndex {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::UnknownHardwareIndex => "UNKNOWN_HARDWARE_INDEX",
+            Self::RouterGen1 => "ROUTER_GEN_1",
+            Self::RouterGen2 => "ROUTER_GEN_2",
+            Self::RouterMiniCohoused1 => "ROUTER_MINI_COHOUSED_1",
+            Self::RouterBlock2Or3 => "ROUTER_BLOCK_2_OR_3",
+            Self::RouterGen3 => "ROUTER_GEN_3",
+            Self::RouterBlock4 => "ROUTER_BLOCK_4",
+            Self::RouterBlock4p1 => "ROUTER_BLOCK_4P1",
+            Self::RouterMini1 => "ROUTER_MINI_1",
+            Self::RouterMiniCohoused2 => "ROUTER_MINI_COHOUSED_2",
+            Self::RouterGen4 => "ROUTER_GEN_4",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "UNKNOWN_HARDWARE_INDEX" => Some(Self::UnknownHardwareIndex),
+            "ROUTER_GEN_1" => Some(Self::RouterGen1),
+            "ROUTER_GEN_2" => Some(Self::RouterGen2),
+            "ROUTER_MINI_COHOUSED_1" => Some(Self::RouterMiniCohoused1),
+            "ROUTER_BLOCK_2_OR_3" => Some(Self::RouterBlock2Or3),
+            "ROUTER_GEN_3" => Some(Self::RouterGen3),
+            "ROUTER_BLOCK_4" => Some(Self::RouterBlock4),
+            "ROUTER_BLOCK_4P1" => Some(Self::RouterBlock4p1),
+            "ROUTER_MINI_1" => Some(Self::RouterMini1),
+            "ROUTER_MINI_COHOUSED_2" => Some(Self::RouterMiniCohoused2),
+            "ROUTER_GEN_4" => Some(Self::RouterGen4),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum AccountShard {
+    Unknown = 0,
+    Default = 1,
+    India = 2,
+    Starshield = 3,
+}
+impl AccountShard {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unknown => "ACCOUNT_SHARD_UNKNOWN",
+            Self::Default => "ACCOUNT_SHARD_DEFAULT",
+            Self::India => "ACCOUNT_SHARD_INDIA",
+            Self::Starshield => "ACCOUNT_SHARD_STARSHIELD",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "ACCOUNT_SHARD_UNKNOWN" => Some(Self::Unknown),
+            "ACCOUNT_SHARD_DEFAULT" => Some(Self::Default),
+            "ACCOUNT_SHARD_INDIA" => Some(Self::India),
+            "ACCOUNT_SHARD_STARSHIELD" => Some(Self::Starshield),
             _ => None,
         }
     }
@@ -893,6 +1212,22 @@ pub struct DishConfig {
     pub asset_class: u32,
     #[prost(bool, tag = "8001")]
     pub apply_asset_class: bool,
+    #[prost(bool, tag = "10")]
+    pub loss_of_ext_power_auto_off_enabled: bool,
+    #[prost(bool, tag = "10001")]
+    pub apply_loss_of_ext_power_auto_off_enabled: bool,
+    #[prost(bool, tag = "11")]
+    pub no_burst_auto_off_enabled: bool,
+    #[prost(bool, tag = "11001")]
+    pub apply_no_burst_auto_off_enabled: bool,
+    #[prost(uint32, tag = "12")]
+    pub loss_of_ext_power_auto_off_timeout_seconds: u32,
+    #[prost(bool, tag = "12001")]
+    pub apply_loss_of_ext_power_auto_off_timeout_seconds: bool,
+    #[prost(uint32, tag = "13")]
+    pub no_burst_auto_off_timeout_seconds: u32,
+    #[prost(bool, tag = "13001")]
+    pub apply_no_burst_auto_off_timeout_seconds: bool,
 }
 /// Nested message and enum types in `DishConfig`.
 pub mod dish_config {
@@ -1053,6 +1388,82 @@ pub struct DishStowRequest {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DishStowResponse {}
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, ::prost::Message)]
+pub struct DishAviationTestRequest {
+    #[prost(float, tag = "1")]
+    pub thermal_demand_fraction: f32,
+    #[prost(bool, tag = "2")]
+    pub apply_thermal_demand_fraction: bool,
+    #[prost(enumeration = "dish_aviation_test_request::EthSpeed", tag = "3")]
+    pub eth_speed: i32,
+    #[prost(bool, tag = "4")]
+    pub apply_eth_speed: bool,
+    #[prost(uint32, tag = "5")]
+    pub eth_amplitude_registers: u32,
+    #[prost(bool, tag = "6")]
+    pub apply_eth_amplitude_registers: bool,
+}
+/// Nested message and enum types in `DishAviationTestRequest`.
+pub mod dish_aviation_test_request {
+    #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum EthSpeed {
+        EthSpeed100Mbps = 0,
+        EthSpeed1000Mbps = 1,
+    }
+    impl EthSpeed {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::EthSpeed100Mbps => "ETH_SPEED_100_MBPS",
+                Self::EthSpeed1000Mbps => "ETH_SPEED_1000_MBPS",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "ETH_SPEED_100_MBPS" => Some(Self::EthSpeed100Mbps),
+                "ETH_SPEED_1000_MBPS" => Some(Self::EthSpeed1000Mbps),
+                _ => None,
+            }
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DishAviationTestResponse {}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ZtlmQueryRequest {
+    #[prost(message, optional, tag = "1")]
+    pub query_start_time: ::core::option::Option<::prost_wkt_types::Timestamp>,
+    #[prost(message, optional, tag = "2")]
+    pub query_end_time: ::core::option::Option<::prost_wkt_types::Timestamp>,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ZtlmQueryResponse {}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct UserReportedIssueRequest {}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct UserReportedIssueResponse {}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DishGetContextRequest {}
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
@@ -1149,7 +1560,8 @@ pub mod dish_outage {
         ActuatorActivity = 9,
         CableTest = 10,
         Sleeping = 11,
-        MovingWhileNotAllowed = 12,
+        SkySearch = 13,
+        InhibitRf = 14,
     }
     impl Cause {
         /// String value of the enum field names used in the ProtoBuf definition.
@@ -1170,7 +1582,8 @@ pub mod dish_outage {
                 Self::ActuatorActivity => "ACTUATOR_ACTIVITY",
                 Self::CableTest => "CABLE_TEST",
                 Self::Sleeping => "SLEEPING",
-                Self::MovingWhileNotAllowed => "MOVING_WHILE_NOT_ALLOWED",
+                Self::SkySearch => "SKY_SEARCH",
+                Self::InhibitRf => "INHIBIT_RF",
             }
         }
         /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1188,7 +1601,8 @@ pub mod dish_outage {
                 "ACTUATOR_ACTIVITY" => Some(Self::ActuatorActivity),
                 "CABLE_TEST" => Some(Self::CableTest),
                 "SLEEPING" => Some(Self::Sleeping),
-                "MOVING_WHILE_NOT_ALLOWED" => Some(Self::MovingWhileNotAllowed),
+                "SKY_SEARCH" => Some(Self::SkySearch),
+                "INHIBIT_RF" => Some(Self::InhibitRf),
                 _ => None,
             }
         }
@@ -1211,8 +1625,18 @@ pub struct DishGetHistoryResponse {
     pub outages: ::prost::alloc::vec::Vec<DishOutage>,
     #[prost(float, repeated, tag = "1010")]
     pub power_in: ::prost::alloc::vec::Vec<f32>,
+    #[prost(float, repeated, tag = "1012")]
+    pub power_consumption_w: ::prost::alloc::vec::Vec<f32>,
     #[prost(message, optional, tag = "1011")]
     pub event_log: ::core::option::Option<EventLog>,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RouterInfo {
+    #[prost(enumeration = "RouterRole", tag = "1")]
+    pub role: i32,
+    #[prost(int64, tag = "2")]
+    pub last_seen: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1314,6 +1738,22 @@ pub struct DishGetStatusResponse {
     >,
     #[prost(enumeration = "AccountShard", tag = "1051")]
     pub account_shard: i32,
+    #[prost(bool, tag = "1052")]
+    pub mac_flag: bool,
+    #[prost(enumeration = "NatFlag", tag = "1053")]
+    pub nat_flag: i32,
+    #[prost(bool, tag = "1055")]
+    pub user_debug_mode_enabled: bool,
+    #[prost(bool, tag = "1056")]
+    pub treat_as_metered: bool,
+    #[prost(float, tag = "1057")]
+    pub signal_quality: f32,
+    #[prost(message, optional, tag = "1059")]
+    pub power_source_stats: ::core::option::Option<PowerSourceStats>,
+    #[prost(bool, tag = "1060")]
+    pub battery_ut_power_off_rf_idle_active: bool,
+    #[prost(bool, tag = "1061")]
+    pub battery_ut_insufficient_power_rf_idle_active: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1352,8 +1792,6 @@ pub struct DishAlerts {
     pub slow_ethernet_speeds: bool,
     #[prost(bool, tag = "18")]
     pub slow_ethernet_speeds_100: bool,
-    #[prost(bool, tag = "7")]
-    pub roaming: bool,
     #[prost(bool, tag = "8")]
     pub install_pending: bool,
     #[prost(bool, tag = "9")]
@@ -1362,10 +1800,6 @@ pub struct DishAlerts {
     pub power_supply_thermal_throttle: bool,
     #[prost(bool, tag = "11")]
     pub is_power_save_idle: bool,
-    #[prost(bool, tag = "12")]
-    pub moving_while_not_mobile: bool,
-    #[prost(bool, tag = "15")]
-    pub moving_too_fast_for_policy: bool,
     #[prost(bool, tag = "14")]
     pub dbf_telem_stale: bool,
     #[prost(bool, tag = "16")]
@@ -1374,6 +1808,14 @@ pub struct DishAlerts {
     pub lower_signal_than_predicted: bool,
     #[prost(bool, tag = "19")]
     pub obstruction_map_reset: bool,
+    #[prost(bool, tag = "20")]
+    pub dish_water_detected: bool,
+    #[prost(bool, tag = "21")]
+    pub router_water_detected: bool,
+    #[prost(bool, tag = "22")]
+    pub upsu_router_port_slow: bool,
+    #[prost(bool, tag = "23")]
+    pub no_ethernet_link: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1402,6 +1844,8 @@ pub struct DishGpsStats {
     pub no_sats_after_ttff: bool,
     #[prost(bool, tag = "4")]
     pub inhibit_gps: bool,
+    #[prost(enumeration = "AttitudeEstimationState", tag = "5")]
+    pub pnt_filter_convergence_state: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, Copy, PartialEq, ::prost::Message)]
@@ -1450,6 +1894,8 @@ pub struct DishObstructionStats {
     pub valid_s: f32,
     #[prost(uint32, tag = "10")]
     pub patches_valid: u32,
+    #[prost(bool, tag = "11")]
+    pub map_valid: bool,
     #[prost(float, tag = "6")]
     pub avg_prolonged_obstruction_duration_s: f32,
     #[prost(float, tag = "7")]
@@ -1508,6 +1954,49 @@ pub struct DishApsStats {
     pub debug_port_locked: bool,
     #[prost(int32, tag = "9")]
     pub board_rev: i32,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, ::prost::Message)]
+pub struct DishBatteryStats {
+    #[prost(uint32, tag = "1")]
+    pub state_of_charge: u32,
+    #[prost(bool, tag = "2")]
+    pub is_charging: bool,
+    #[prost(bool, tag = "4")]
+    pub battery_attached: bool,
+    #[prost(float, tag = "5")]
+    pub power_w: f32,
+    #[prost(uint32, tag = "6")]
+    pub time_to_charge_minutes: u32,
+    #[prost(uint32, tag = "7")]
+    pub time_to_empty_minutes: u32,
+    #[prost(float, tag = "8")]
+    pub temperature_c: f32,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, ::prost::Message)]
+pub struct PowerSourceStats {
+    #[prost(
+        enumeration = "super::telemetron::public::integrations::user_power_source::AutoEnum",
+        tag = "4"
+    )]
+    pub power_source: i32,
+    #[prost(message, optional, tag = "2")]
+    pub battery_stats: ::core::option::Option<DishBatteryStats>,
+    #[prost(message, optional, tag = "3")]
+    pub usbc_stats: ::core::option::Option<DishUsbcStats>,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, ::prost::Message)]
+pub struct DishUsbcStats {
+    #[prost(float, tag = "1")]
+    pub power_w: f32,
+    #[prost(float, tag = "2")]
+    pub max_power_w: f32,
+    #[prost(bool, tag = "3")]
+    pub source_detected: bool,
+    #[prost(bool, tag = "4")]
+    pub sink_detected: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1643,6 +2132,42 @@ pub struct DishGetConfigResponse {
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DishSetAutoOffRequest {
+    #[prost(bool, tag = "1")]
+    pub loss_of_ext_power_auto_off_enabled: bool,
+    #[prost(uint32, tag = "2")]
+    pub loss_of_ext_power_auto_off_timeout_seconds: u32,
+    #[prost(bool, tag = "3")]
+    pub no_burst_auto_off_enabled: bool,
+    #[prost(uint32, tag = "4")]
+    pub no_burst_auto_off_timeout_seconds: u32,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DishSetAutoOffResponse {
+    #[prost(bool, tag = "1")]
+    pub loss_of_ext_power_auto_off_enabled: bool,
+    #[prost(uint32, tag = "2")]
+    pub loss_of_ext_power_auto_off_timeout_seconds: u32,
+    #[prost(bool, tag = "3")]
+    pub no_burst_auto_off_enabled: bool,
+    #[prost(uint32, tag = "4")]
+    pub no_burst_auto_off_timeout_seconds: u32,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DishInhibitRfRequest {
+    #[prost(bool, tag = "1")]
+    pub inhibit_rf: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DishInhibitRfResponse {
+    #[prost(bool, tag = "1")]
+    pub inhibit_rf: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DishInhibitGpsRequest {
     #[prost(bool, tag = "1")]
     pub inhibit_gps: bool,
@@ -1704,6 +2229,17 @@ pub struct ResetButtonRequest {
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ResetButtonResponse {}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DishStartTestModeServerRequest {
+    #[prost(bool, tag = "1")]
+    pub set_enabled: bool,
+    #[prost(bool, tag = "2")]
+    pub use_mtls: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DishStartTestModeServerResponse {}
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PlcStats {
@@ -1824,6 +2360,67 @@ pub mod plc_port_stats {
             }
         }
     }
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DishLedRequest {
+    #[prost(
+        enumeration = "super::telemetron::public::integrations::mini2_dish_led_state::AutoEnum",
+        tag = "1"
+    )]
+    pub dish: i32,
+    #[prost(
+        enumeration = "super::telemetron::public::integrations::mini2_battery_led_state::AutoEnum",
+        tag = "2"
+    )]
+    pub battery: i32,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DishLedResponse {}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DishBatteryRequest {}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, ::prost::Message)]
+pub struct DishBatteryResponse {
+    #[prost(bool, tag = "1")]
+    pub battery_present: bool,
+    #[prost(
+        enumeration = "super::telemetron::public::integrations::mini2_battery_bringup_state::AutoEnum",
+        tag = "2"
+    )]
+    pub bringup_state: i32,
+    #[prost(bool, tag = "3")]
+    pub overvoltage_fault: bool,
+    #[prost(bool, tag = "4")]
+    pub pack_ground_short: bool,
+    #[prost(int32, tag = "5")]
+    pub batfet: i32,
+    #[prost(uint32, tag = "6")]
+    pub safety_alert: u32,
+    #[prost(uint32, tag = "7")]
+    pub safety_status: u32,
+    #[prost(uint32, tag = "8")]
+    pub permanent_failure_alert: u32,
+    #[prost(uint32, tag = "9")]
+    pub permanent_failure_status: u32,
+    #[prost(int32, tag = "10")]
+    pub i2c_errors: i32,
+    #[prost(double, tag = "11")]
+    pub pack_voltage_v: f64,
+    #[prost(uint32, tag = "12")]
+    pub state_of_charge: u32,
+    #[prost(bool, tag = "13")]
+    pub is_charging: bool,
+    #[prost(double, tag = "14")]
+    pub charge_current_a: f64,
+    #[prost(double, tag = "15")]
+    pub battery_temperature_c: f64,
+    #[prost(uint64, tag = "16")]
+    pub serial_high: u64,
+    #[prost(uint64, tag = "17")]
+    pub serial_low: u64,
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
@@ -2112,6 +2709,21 @@ pub enum RebootReason {
     AapCrash = 14,
     Xp70Sacs = 15,
     IneFailed = 16,
+    KernelTainted = 17,
+    #[deprecated]
+    Mini2AutoOff = 18,
+    #[deprecated]
+    BatteryAutoOff = 19,
+    BatteryLossOfExtPowerAutoOff = 20,
+    BatteryNoBurstAutoOff = 21,
+    ButtonPowerOff = 22,
+    McuButtonPowerOff = 23,
+    HardPowerDown = 100,
+    ErrorFileMissing = 200,
+    ErrorCrcMismatch = 201,
+    ErrorEdrTimeout = 202,
+    ErrorUnsupportedVersion = 203,
+    ErrorBootCountMismatch = 204,
 }
 impl RebootReason {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -2137,6 +2749,23 @@ impl RebootReason {
             Self::AapCrash => "REBOOT_REASON_AAP_CRASH",
             Self::Xp70Sacs => "REBOOT_REASON_XP70_SACS",
             Self::IneFailed => "REBOOT_REASON_INE_FAILED",
+            Self::KernelTainted => "REBOOT_REASON_KERNEL_TAINTED",
+            #[allow(deprecated)]
+            Self::Mini2AutoOff => "REBOOT_REASON_MINI2_AUTO_OFF",
+            #[allow(deprecated)]
+            Self::BatteryAutoOff => "REBOOT_REASON_BATTERY_AUTO_OFF",
+            Self::BatteryLossOfExtPowerAutoOff => {
+                "REBOOT_REASON_BATTERY_LOSS_OF_EXT_POWER_AUTO_OFF"
+            }
+            Self::BatteryNoBurstAutoOff => "REBOOT_REASON_BATTERY_NO_BURST_AUTO_OFF",
+            Self::ButtonPowerOff => "REBOOT_REASON_BUTTON_POWER_OFF",
+            Self::McuButtonPowerOff => "REBOOT_REASON_MCU_BUTTON_POWER_OFF",
+            Self::HardPowerDown => "REBOOT_REASON_HARD_POWER_DOWN",
+            Self::ErrorFileMissing => "REBOOT_REASON_ERROR_FILE_MISSING",
+            Self::ErrorCrcMismatch => "REBOOT_REASON_ERROR_CRC_MISMATCH",
+            Self::ErrorEdrTimeout => "REBOOT_REASON_ERROR_EDR_TIMEOUT",
+            Self::ErrorUnsupportedVersion => "REBOOT_REASON_ERROR_UNSUPPORTED_VERSION",
+            Self::ErrorBootCountMismatch => "REBOOT_REASON_ERROR_BOOT_COUNT_MISMATCH",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -2159,6 +2788,94 @@ impl RebootReason {
             "REBOOT_REASON_AAP_CRASH" => Some(Self::AapCrash),
             "REBOOT_REASON_XP70_SACS" => Some(Self::Xp70Sacs),
             "REBOOT_REASON_INE_FAILED" => Some(Self::IneFailed),
+            "REBOOT_REASON_KERNEL_TAINTED" => Some(Self::KernelTainted),
+            "REBOOT_REASON_MINI2_AUTO_OFF" => {
+                Some(#[allow(deprecated)] Self::Mini2AutoOff)
+            }
+            "REBOOT_REASON_BATTERY_AUTO_OFF" => {
+                Some(#[allow(deprecated)] Self::BatteryAutoOff)
+            }
+            "REBOOT_REASON_BATTERY_LOSS_OF_EXT_POWER_AUTO_OFF" => {
+                Some(Self::BatteryLossOfExtPowerAutoOff)
+            }
+            "REBOOT_REASON_BATTERY_NO_BURST_AUTO_OFF" => {
+                Some(Self::BatteryNoBurstAutoOff)
+            }
+            "REBOOT_REASON_BUTTON_POWER_OFF" => Some(Self::ButtonPowerOff),
+            "REBOOT_REASON_MCU_BUTTON_POWER_OFF" => Some(Self::McuButtonPowerOff),
+            "REBOOT_REASON_HARD_POWER_DOWN" => Some(Self::HardPowerDown),
+            "REBOOT_REASON_ERROR_FILE_MISSING" => Some(Self::ErrorFileMissing),
+            "REBOOT_REASON_ERROR_CRC_MISMATCH" => Some(Self::ErrorCrcMismatch),
+            "REBOOT_REASON_ERROR_EDR_TIMEOUT" => Some(Self::ErrorEdrTimeout),
+            "REBOOT_REASON_ERROR_UNSUPPORTED_VERSION" => {
+                Some(Self::ErrorUnsupportedVersion)
+            }
+            "REBOOT_REASON_ERROR_BOOT_COUNT_MISMATCH" => {
+                Some(Self::ErrorBootCountMismatch)
+            }
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum RouterRole {
+    Unspecified = 0,
+    Controller = 1,
+    Repeater = 2,
+    Bypassed = 3,
+}
+impl RouterRole {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "UNSPECIFIED",
+            Self::Controller => "CONTROLLER",
+            Self::Repeater => "REPEATER",
+            Self::Bypassed => "BYPASSED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "UNSPECIFIED" => Some(Self::Unspecified),
+            "CONTROLLER" => Some(Self::Controller),
+            "REPEATER" => Some(Self::Repeater),
+            "BYPASSED" => Some(Self::Bypassed),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum NatFlag {
+    NatUnknown = 0,
+    NatDisabled = 1,
+    NatEnabled = 2,
+}
+impl NatFlag {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::NatUnknown => "NAT_UNKNOWN",
+            Self::NatDisabled => "NAT_DISABLED",
+            Self::NatEnabled => "NAT_ENABLED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "NAT_UNKNOWN" => Some(Self::NatUnknown),
+            "NAT_DISABLED" => Some(Self::NatDisabled),
+            "NAT_ENABLED" => Some(Self::NatEnabled),
             _ => None,
         }
     }
@@ -2405,6 +3122,33 @@ impl TransceiverTransmitBlankingState {
             _ => None,
         }
     }
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct NeighborReportBasicServiceSet {
+    #[prost(string, tag = "1")]
+    pub bssid: ::prost::alloc::string::String,
+    #[prost(uint32, tag = "5")]
+    pub bssid_information: u32,
+    #[prost(uint32, tag = "6")]
+    pub regulatory_class: u32,
+    #[prost(uint32, tag = "7")]
+    pub channel_number: u32,
+    #[prost(uint32, tag = "8")]
+    pub phy_type: u32,
+    #[prost(string, tag = "2")]
+    pub ssid: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub iface_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "9")]
+    pub mac_lan: ::prost::alloc::string::String,
+    #[prost(enumeration = "IfaceType", tag = "10")]
+    pub iface_type: i32,
+    #[prost(string, tag = "11")]
+    pub domain: ::prost::alloc::string::String,
+    #[deprecated]
+    #[prost(string, tag = "4")]
+    pub self_neighbor_report_element: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2909,6 +3653,48 @@ impl WifiSetupRequirementState {
     }
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum CalibrationPartitionsState {
+    Unspecified = 0,
+    AbsentBothSides = 1,
+    ContentsEqual = 2,
+    ContentsNotEqual = 3,
+    ComparisonFailed = 4,
+}
+impl CalibrationPartitionsState {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "CALIBRATION_PARTITIONS_STATE_UNSPECIFIED",
+            Self::AbsentBothSides => "CALIBRATION_PARTITIONS_STATE_ABSENT_BOTH_SIDES",
+            Self::ContentsEqual => "CALIBRATION_PARTITIONS_STATE_CONTENTS_EQUAL",
+            Self::ContentsNotEqual => "CALIBRATION_PARTITIONS_STATE_CONTENTS_NOT_EQUAL",
+            Self::ComparisonFailed => "CALIBRATION_PARTITIONS_STATE_COMPARISON_FAILED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "CALIBRATION_PARTITIONS_STATE_UNSPECIFIED" => Some(Self::Unspecified),
+            "CALIBRATION_PARTITIONS_STATE_ABSENT_BOTH_SIDES" => {
+                Some(Self::AbsentBothSides)
+            }
+            "CALIBRATION_PARTITIONS_STATE_CONTENTS_EQUAL" => Some(Self::ContentsEqual),
+            "CALIBRATION_PARTITIONS_STATE_CONTENTS_NOT_EQUAL" => {
+                Some(Self::ContentsNotEqual)
+            }
+            "CALIBRATION_PARTITIONS_STATE_COMPARISON_FAILED" => {
+                Some(Self::ComparisonFailed)
+            }
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct MeshConfig {
     #[prost(string, tag = "1")]
@@ -2935,6 +3721,11 @@ pub struct TlsConfig {
     pub key: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub cert: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub client_ca_cert: ::prost::alloc::string::String,
+    #[deprecated]
+    #[prost(string, tag = "4")]
+    pub server_ca_cert: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3095,10 +3886,6 @@ pub struct WifiConfig {
     pub vht_bandwidth_5ghz_high: i32,
     #[prost(bool, tag = "1072")]
     pub apply_vht_bandwidth_5ghz_high: bool,
-    #[prost(bool, tag = "55")]
-    pub use_public_services: bool,
-    #[prost(bool, tag = "1068")]
-    pub apply_use_public_services: bool,
     #[prost(bool, tag = "56")]
     pub disable_automated_speedtests: bool,
     #[prost(bool, tag = "1069")]
@@ -3187,8 +3974,10 @@ pub struct WifiConfig {
     pub debug_pings: bool,
     #[prost(bool, tag = "1106")]
     pub apply_debug_pings: bool,
+    #[deprecated]
     #[prost(bool, tag = "80")]
     pub client_tester: bool,
+    #[deprecated]
     #[prost(bool, tag = "1096")]
     pub apply_client_tester: bool,
     #[prost(uint32, tag = "81")]
@@ -3211,8 +4000,35 @@ pub struct WifiConfig {
     pub unbridged_eth_ports: ::prost::alloc::vec::Vec<wifi_config::UnbridgedEthPort>,
     #[prost(bool, tag = "1113")]
     pub apply_unbridged_eth_ports: bool,
+    #[prost(bool, tag = "1115")]
+    pub disable_sandbox_fail_open: bool,
+    #[prost(bool, tag = "1116")]
+    pub apply_disable_sandbox_fail_open: bool,
     #[prost(uint32, tag = "78")]
     pub tag: u32,
+    #[prost(bool, tag = "1117")]
+    pub custom_dns_disabled: bool,
+    #[deprecated]
+    #[prost(bool, tag = "1118")]
+    pub apply_custom_dns_disabled: bool,
+    #[deprecated]
+    #[prost(bool, tag = "1119")]
+    pub foreflight_enabled: bool,
+    #[deprecated]
+    #[prost(bool, tag = "1120")]
+    pub apply_foreflight_enabled: bool,
+    #[prost(enumeration = "wifi_config::MultiTenantRole", tag = "1121")]
+    pub multi_tenant_role: i32,
+    #[prost(bool, tag = "1122")]
+    pub apply_multi_tenant_role: bool,
+    #[prost(string, repeated, tag = "1123")]
+    pub tenant_router_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(bool, tag = "1124")]
+    pub apply_tenant_router_ids: bool,
+    #[prost(bool, tag = "1125")]
+    pub mdns_repeater_over_network_groups: bool,
+    #[prost(bool, tag = "1126")]
+    pub apply_mdns_repeater_over_network_groups: bool,
     #[prost(oneof = "wifi_config::WanTrafficControl", tags = "4001, 4002, 4003")]
     pub wan_traffic_control: ::core::option::Option<wifi_config::WanTrafficControl>,
 }
@@ -3235,7 +4051,7 @@ pub mod wifi_config {
         pub hidden: bool,
         #[prost(
             oneof = "basic_service_set::Auth",
-            tags = "2001, 2002, 2003, 2004, 2005, 2006"
+            tags = "2001, 2002, 2003, 2004, 2005, 2006, 2007"
         )]
         pub auth: ::core::option::Option<basic_service_set::Auth>,
     }
@@ -3256,6 +4072,8 @@ pub mod wifi_config {
             AuthRadius(super::super::AuthRadius),
             #[prost(message, tag = "2006")]
             AuthOpenEncrypted(super::super::AuthOpenEncrypted),
+            #[prost(message, tag = "2007")]
+            AuthOnboardRadius(super::super::AuthOnboardRadius),
         }
     }
     #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
@@ -3293,6 +4111,8 @@ pub mod wifi_config {
         pub dhcpv4_end: u32,
         #[prost(bool, tag = "1015")]
         pub dhcp_disabled: bool,
+        #[prost(bool, tag = "1034")]
+        pub dns_disabled: bool,
         #[prost(uint32, tag = "1016")]
         pub dhcpv4_lease_duration_s: u32,
         #[prost(string, tag = "1011")]
@@ -3327,10 +4147,75 @@ pub mod wifi_config {
         pub dns_static_entries: ::prost::alloc::vec::Vec<DnsStaticEntry>,
         #[prost(message, repeated, tag = "1028")]
         pub dns_forward_rules: ::prost::alloc::vec::Vec<DnsForwardRule>,
+        #[deprecated]
         #[prost(bool, tag = "1029")]
-        pub disable_when_offline: bool,
+        pub disable_when_offline_old: bool,
         #[prost(message, repeated, tag = "1030")]
         pub static_routes: ::prost::alloc::vec::Vec<StaticRoute>,
+        #[prost(bool, tag = "1031")]
+        pub disable_when_offline: bool,
+        #[prost(enumeration = "network::GeofenceAction", tag = "1038")]
+        pub geofence_action: i32,
+        #[deprecated]
+        #[prost(message, optional, tag = "1032")]
+        pub onboard_radius_tls_config_old: ::core::option::Option<super::TlsConfig>,
+        #[prost(message, optional, tag = "1033")]
+        pub onboard_radius_tls_config: ::core::option::Option<super::TlsConfig>,
+        #[prost(bool, tag = "1035")]
+        pub get_lease_dhcp: bool,
+        #[prost(bool, tag = "1036")]
+        pub default_route_disabled: bool,
+        #[prost(string, tag = "1037")]
+        pub hotspot20_domain: ::prost::alloc::string::String,
+        #[prost(bool, tag = "1039")]
+        pub gdl90_enabled: bool,
+    }
+    /// Nested message and enum types in `Network`.
+    pub mod network {
+        #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+        #[derive(
+            Clone,
+            Copy,
+            Debug,
+            PartialEq,
+            Eq,
+            Hash,
+            PartialOrd,
+            Ord,
+            ::prost::Enumeration
+        )]
+        #[repr(i32)]
+        pub enum GeofenceAction {
+            None = 0,
+            DisableRadiosAndBlockTraffic = 1,
+            BlockTraffic = 2,
+        }
+        impl GeofenceAction {
+            /// String value of the enum field names used in the ProtoBuf definition.
+            ///
+            /// The values are not transformed in any way and thus are considered stable
+            /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+            pub fn as_str_name(&self) -> &'static str {
+                match self {
+                    Self::None => "NONE",
+                    Self::DisableRadiosAndBlockTraffic => {
+                        "DISABLE_RADIOS_AND_BLOCK_TRAFFIC"
+                    }
+                    Self::BlockTraffic => "BLOCK_TRAFFIC",
+                }
+            }
+            /// Creates an enum from field names used in the ProtoBuf definition.
+            pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+                match value {
+                    "NONE" => Some(Self::None),
+                    "DISABLE_RADIOS_AND_BLOCK_TRAFFIC" => {
+                        Some(Self::DisableRadiosAndBlockTraffic)
+                    }
+                    "BLOCK_TRAFFIC" => Some(Self::BlockTraffic),
+                    _ => None,
+                }
+            }
+        }
     }
     #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
     #[derive(Clone, PartialEq, ::prost::Message)]
@@ -3343,6 +4228,10 @@ pub mod wifi_config {
         pub gateway: ::prost::alloc::string::String,
         #[prost(message, repeated, tag = "4")]
         pub static_routes: ::prost::alloc::vec::Vec<unbridged_eth_port::StaticRoute>,
+        #[prost(uint32, tag = "7")]
+        pub bridged_network_group_override: u32,
+        #[prost(oneof = "unbridged_eth_port::Wan", tags = "5, 6")]
+        pub wan: ::core::option::Option<unbridged_eth_port::Wan>,
     }
     /// Nested message and enum types in `UnbridgedEthPort`.
     pub mod unbridged_eth_port {
@@ -3353,6 +4242,14 @@ pub mod wifi_config {
             pub subnet: ::prost::alloc::string::String,
             #[prost(uint32, tag = "2")]
             pub network_groups: u32,
+        }
+        #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+        #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Oneof)]
+        pub enum Wan {
+            #[prost(message, tag = "5")]
+            WanNone(super::super::WanNone),
+            #[prost(message, tag = "6")]
+            WanStarlinkRouterPair(super::super::WanStarlinkRouterPair),
         }
     }
     #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
@@ -3598,6 +4495,46 @@ pub mod wifi_config {
         }
     }
     #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum MultiTenantRole {
+        None = 0,
+        Host = 1,
+        Tenant = 2,
+    }
+    impl MultiTenantRole {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::None => "MULTI_TENANT_ROLE_NONE",
+                Self::Host => "MULTI_TENANT_ROLE_HOST",
+                Self::Tenant => "MULTI_TENANT_ROLE_TENANT",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "MULTI_TENANT_ROLE_NONE" => Some(Self::None),
+                "MULTI_TENANT_ROLE_HOST" => Some(Self::Host),
+                "MULTI_TENANT_ROLE_TENANT" => Some(Self::Tenant),
+                _ => None,
+            }
+        }
+    }
+    #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
     #[derive(Clone, Copy, PartialEq, ::prost::Oneof)]
     pub enum WanTrafficControl {
         #[prost(message, tag = "4001")]
@@ -3607,6 +4544,15 @@ pub mod wifi_config {
         #[prost(message, tag = "4003")]
         WanCakeRateLimit(super::CakeRateLimit),
     }
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WanNone {}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WanStarlinkRouterPair {
+    #[prost(bool, tag = "1")]
+    pub client_vlan_first: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -3690,10 +4636,14 @@ pub struct AuthRadius {
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AuthOnboardRadius {}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct NoTrafficControl {}
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, Copy, PartialEq, ::prost::Message)]
 pub struct AckSuppression {
+    #[deprecated]
     #[prost(uint32, tag = "1")]
     pub ack_mark: u32,
     #[prost(float, tag = "2")]
@@ -3710,6 +4660,7 @@ pub struct AckSuppression {
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, Copy, PartialEq, ::prost::Message)]
 pub struct CakeRateLimit {
+    #[deprecated]
     #[prost(uint32, tag = "1")]
     pub host_mark: u32,
     #[prost(float, tag = "2")]
@@ -3818,6 +4769,50 @@ impl CakePriorityQueueParameter {
     }
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct UsbDevice {
+    #[prost(uint32, tag = "1")]
+    pub bus: u32,
+    #[prost(uint32, tag = "2")]
+    pub parent: u32,
+    #[prost(uint32, tag = "3")]
+    pub port: u32,
+    #[prost(uint32, tag = "4")]
+    pub dev_num: u32,
+    #[prost(uint32, tag = "5")]
+    pub speed: u32,
+    #[prost(string, tag = "6")]
+    pub vendor: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub prod_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "8")]
+    pub rev: ::prost::alloc::string::String,
+    #[prost(string, tag = "9")]
+    pub manufacturer: ::prost::alloc::string::String,
+    #[prost(string, tag = "10")]
+    pub product: ::prost::alloc::string::String,
+    #[prost(string, tag = "11")]
+    pub serial: ::prost::alloc::string::String,
+    #[prost(string, tag = "12")]
+    pub max_power: ::prost::alloc::string::String,
+    #[prost(bool, tag = "13")]
+    pub active: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CheckInRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub macsec_key: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CheckInResponse {
+    #[prost(bytes = "vec", tag = "1")]
+    pub macsec_key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint32, tag = "2")]
+    pub vlan_id: u32,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct WifiClients {
     #[prost(message, repeated, tag = "1")]
@@ -3881,6 +4876,12 @@ pub struct WifiMeshStatus {
     pub backhaul_bssid: ::prost::alloc::string::String,
     #[prost(uint32, tag = "9")]
     pub backhaul_est_preference: u32,
+    #[prost(message, repeated, tag = "1")]
+    pub events: ::prost::alloc::vec::Vec<UxEvent>,
+    #[prost(message, repeated, tag = "10")]
+    pub self_neighbor_report_bss_list: ::prost::alloc::vec::Vec<
+        NeighborReportBasicServiceSet,
+    >,
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3926,6 +4927,12 @@ pub struct WifiGlobalMeshStatus {
     pub software_version: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "3")]
     pub bss_list: ::prost::alloc::vec::Vec<InflatedBasicServiceSet>,
+    #[prost(uint32, tag = "4")]
+    pub hops_from_controller: u32,
+    #[prost(message, repeated, tag = "5")]
+    pub neighbor_report_bss_list: ::prost::alloc::vec::Vec<
+        NeighborReportBasicServiceSet,
+    >,
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -4005,6 +5012,12 @@ pub mod wifi_btm_request {
         pub bssid: ::prost::alloc::string::String,
         #[prost(uint32, tag = "2")]
         pub channel: u32,
+        #[prost(uint32, tag = "3")]
+        pub bssid_information: u32,
+        #[prost(uint32, tag = "4")]
+        pub regulatory_class: u32,
+        #[prost(uint32, tag = "5")]
+        pub phy_type: u32,
     }
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
@@ -4020,6 +5033,8 @@ pub struct WifiSelfTest {
     pub pcis: ::prost::alloc::vec::Vec<wifi_self_test::TestResult>,
     #[prost(message, optional, tag = "5")]
     pub bl2_prod: ::core::option::Option<wifi_self_test::TestResult>,
+    #[prost(message, optional, tag = "6")]
+    pub antirollback: ::core::option::Option<wifi_self_test::AntiRollback>,
 }
 /// Nested message and enum types in `WifiSelfTest`.
 pub mod wifi_self_test {
@@ -4032,6 +5047,14 @@ pub mod wifi_self_test {
         pub success: bool,
         #[prost(string, tag = "3")]
         pub failure_reason: ::prost::alloc::string::String,
+    }
+    #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+    #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct AntiRollback {
+        #[prost(int32, tag = "1")]
+        pub active_antirollback: i32,
+        #[prost(int32, tag = "2")]
+        pub inactive_antirollback: i32,
     }
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
@@ -4196,6 +5219,8 @@ pub struct WifiGetHistoryResponse {
         ::prost::alloc::string::String,
         wifi_get_history_response::DnsResolverHistory,
     >,
+    #[prost(message, optional, tag = "1010")]
+    pub event_log: ::core::option::Option<EventLog>,
 }
 /// Nested message and enum types in `WifiGetHistoryResponse`.
 pub mod wifi_get_history_response {
@@ -4215,6 +5240,10 @@ pub struct WifiNewClientConnectedEvent {
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct WifiClient {
+    #[prost(message, repeated, tag = "70")]
+    pub links: ::prost::alloc::vec::Vec<wifi_client::Link>,
+    #[prost(bool, tag = "71")]
+    pub using_mlo: bool,
     #[prost(string, tag = "1")]
     pub name: ::prost::alloc::string::String,
     #[prost(string, tag = "31")]
@@ -4259,8 +5288,11 @@ pub struct WifiClient {
     pub iface_name: ::prost::alloc::string::String,
     #[prost(float, tag = "10")]
     pub snr: f32,
+    #[deprecated]
     #[prost(int32, tag = "11")]
     pub psmode: i32,
+    #[prost(int32, tag = "63")]
+    pub power_save_mode: i32,
     #[prost(string, tag = "13")]
     pub upstream_mac_address: ::prost::alloc::string::String,
     #[prost(enumeration = "wifi_client::Role", tag = "14")]
@@ -4281,12 +5313,6 @@ pub struct WifiClient {
     pub btm_requests_success: u32,
     #[prost(uint32, tag = "30")]
     pub steer_state: u32,
-    #[prost(uint32, tag = "27")]
-    pub steer_req_success_last_1h: u32,
-    #[prost(uint32, tag = "28")]
-    pub steer_req_fail_last_1h: u32,
-    #[prost(uint32, tag = "29")]
-    pub steer_req_fail_and_dissoc_last_1h: u32,
     #[prost(bool, tag = "23")]
     pub dot11v_support: bool,
     #[prost(uint32, tag = "32")]
@@ -4309,10 +5335,24 @@ pub struct WifiClient {
     pub client_id: u32,
     #[prost(string, tag = "53")]
     pub captive_client_id: ::prost::alloc::string::String,
+    #[prost(enumeration = "wifi_client::CaptiveState", tag = "56")]
+    pub captive_state: i32,
+    #[prost(enumeration = "wifi_client::SandboxState", tag = "57")]
+    pub sandbox_state: i32,
     #[prost(message, optional, tag = "44")]
     pub fqcodel_info: ::core::option::Option<wifi_client::FqcodelInfo>,
     #[prost(message, optional, tag = "52")]
     pub alerts: ::core::option::Option<wifi_client::Alerts>,
+    #[prost(uint32, tag = "54")]
+    pub upload_mb: u32,
+    #[prost(uint32, tag = "55")]
+    pub download_mb: u32,
+    #[prost(bool, tag = "58")]
+    pub active: bool,
+    #[prost(uint32, tag = "59")]
+    pub power_save_mode_count: u32,
+    #[prost(uint64, tag = "62")]
+    pub power_save_mode_duration_ms: u64,
 }
 /// Nested message and enum types in `WifiClient`.
 pub mod wifi_client {
@@ -4337,6 +5377,8 @@ pub mod wifi_client {
         pub rate_mbps_last_1m_avg: f32,
         #[prost(float, tag = "17")]
         pub throughput_mbps_last_1m_avg: f32,
+        #[prost(float, tag = "18")]
+        pub throughput_mbps_last_15s_avg: f32,
         #[prost(uint32, tag = "5")]
         pub mcs: u32,
         #[prost(uint32, tag = "6")]
@@ -4351,6 +5393,22 @@ pub mod wifi_client {
         pub sampled_packets_retried: u32,
         #[prost(uint32, tag = "12")]
         pub sampled_packets_dropped: u32,
+        #[prost(uint32, tag = "20")]
+        pub wmm_voice_bytes: u32,
+        #[prost(uint32, tag = "21")]
+        pub wmm_video_bytes: u32,
+        #[prost(uint32, tag = "22")]
+        pub wmm_best_effort_bytes: u32,
+        #[prost(uint32, tag = "23")]
+        pub wmm_background_bytes: u32,
+        #[prost(uint32, tag = "24")]
+        pub wmm_voice_bytes_failed: u32,
+        #[prost(uint32, tag = "25")]
+        pub wmm_video_bytes_failed: u32,
+        #[prost(uint32, tag = "26")]
+        pub wmm_best_effort_bytes_failed: u32,
+        #[prost(uint32, tag = "27")]
+        pub wmm_background_bytes_failed: u32,
     }
     #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
     #[derive(Clone, Copy, PartialEq, ::prost::Message)]
@@ -4377,6 +5435,32 @@ pub mod wifi_client {
         pub guard_ns: u32,
         #[prost(float, tag = "9")]
         pub airtime_fraction_last_1s: f32,
+        #[prost(float, tag = "13")]
+        pub throughput_mbps_last_15s_avg: f32,
+        #[prost(uint32, tag = "20")]
+        pub wmm_voice_bytes: u32,
+        #[prost(uint32, tag = "21")]
+        pub wmm_video_bytes: u32,
+        #[prost(uint32, tag = "22")]
+        pub wmm_best_effort_bytes: u32,
+        #[prost(uint32, tag = "23")]
+        pub wmm_background_bytes: u32,
+    }
+    #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+    #[derive(Clone, PartialEq, ::prost::Message)]
+    pub struct Link {
+        #[prost(string, tag = "1")]
+        pub link_address: ::prost::alloc::string::String,
+        #[prost(enumeration = "Interface", tag = "2")]
+        pub band: i32,
+        #[prost(float, tag = "3")]
+        pub signal_strength: f32,
+        #[prost(message, optional, tag = "4")]
+        pub rx_stats: ::core::option::Option<RxStats>,
+        #[prost(message, optional, tag = "5")]
+        pub tx_stats: ::core::option::Option<TxStats>,
+        #[prost(float, tag = "6")]
+        pub snr: f32,
     }
     #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
     #[derive(Clone, Copy, PartialEq, ::prost::Message)]
@@ -4511,6 +5595,171 @@ pub mod wifi_client {
             }
         }
     }
+    #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum PhyMode {
+        Cck = 0,
+        Ofdm = 1,
+        Htmix = 2,
+        Htgreenfield = 3,
+        Vht = 4,
+        He = 5,
+        HeSu = 8,
+        He24g = 7,
+        He5g = 6,
+        HeExtSu = 9,
+        HeTrig = 10,
+        HeMu = 11,
+        Eht = 12,
+        Unknown = 255,
+    }
+    impl PhyMode {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::Cck => "PHY_MODE_CCK",
+                Self::Ofdm => "PHY_MODE_OFDM",
+                Self::Htmix => "PHY_MODE_HTMIX",
+                Self::Htgreenfield => "PHY_MODE_HTGREENFIELD",
+                Self::Vht => "PHY_MODE_VHT",
+                Self::He => "PHY_MODE_HE",
+                Self::HeSu => "PHY_MODE_HE_SU",
+                Self::He24g => "PHY_MODE_HE_24G",
+                Self::He5g => "PHY_MODE_HE_5G",
+                Self::HeExtSu => "PHY_MODE_HE_EXT_SU",
+                Self::HeTrig => "PHY_MODE_HE_TRIG",
+                Self::HeMu => "PHY_MODE_HE_MU",
+                Self::Eht => "PHY_MODE_EHT",
+                Self::Unknown => "PHY_MODE_UNKNOWN",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "PHY_MODE_CCK" => Some(Self::Cck),
+                "PHY_MODE_OFDM" => Some(Self::Ofdm),
+                "PHY_MODE_HTMIX" => Some(Self::Htmix),
+                "PHY_MODE_HTGREENFIELD" => Some(Self::Htgreenfield),
+                "PHY_MODE_VHT" => Some(Self::Vht),
+                "PHY_MODE_HE" => Some(Self::He),
+                "PHY_MODE_HE_SU" => Some(Self::HeSu),
+                "PHY_MODE_HE_24G" => Some(Self::He24g),
+                "PHY_MODE_HE_5G" => Some(Self::He5g),
+                "PHY_MODE_HE_EXT_SU" => Some(Self::HeExtSu),
+                "PHY_MODE_HE_TRIG" => Some(Self::HeTrig),
+                "PHY_MODE_HE_MU" => Some(Self::HeMu),
+                "PHY_MODE_EHT" => Some(Self::Eht),
+                "PHY_MODE_UNKNOWN" => Some(Self::Unknown),
+                _ => None,
+            }
+        }
+    }
+    #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum CaptiveState {
+        NotConfigured = 0,
+        Unknown = 1,
+        Captive = 2,
+        NotCaptive = 3,
+        PartiallyCaptive = 4,
+    }
+    impl CaptiveState {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::NotConfigured => "CAPTIVE_STATE_NOT_CONFIGURED",
+                Self::Unknown => "CAPTIVE_STATE_UNKNOWN",
+                Self::Captive => "CAPTIVE_STATE_CAPTIVE",
+                Self::NotCaptive => "CAPTIVE_STATE_NOT_CAPTIVE",
+                Self::PartiallyCaptive => "CAPTIVE_STATE_PARTIALLY_CAPTIVE",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "CAPTIVE_STATE_NOT_CONFIGURED" => Some(Self::NotConfigured),
+                "CAPTIVE_STATE_UNKNOWN" => Some(Self::Unknown),
+                "CAPTIVE_STATE_CAPTIVE" => Some(Self::Captive),
+                "CAPTIVE_STATE_NOT_CAPTIVE" => Some(Self::NotCaptive),
+                "CAPTIVE_STATE_PARTIALLY_CAPTIVE" => Some(Self::PartiallyCaptive),
+                _ => None,
+            }
+        }
+    }
+    #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum SandboxState {
+        NotConfigured = 0,
+        Unknown = 1,
+        Sandboxed = 2,
+        Unsandboxed = 3,
+        PartiallySandboxed = 4,
+    }
+    impl SandboxState {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::NotConfigured => "SANDBOX_STATE_NOT_CONFIGURED",
+                Self::Unknown => "SANDBOX_STATE_UNKNOWN",
+                Self::Sandboxed => "SANDBOX_STATE_SANDBOXED",
+                Self::Unsandboxed => "SANDBOX_STATE_UNSANDBOXED",
+                Self::PartiallySandboxed => "SANDBOX_STATE_PARTIALLY_SANDBOXED",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "SANDBOX_STATE_NOT_CONFIGURED" => Some(Self::NotConfigured),
+                "SANDBOX_STATE_UNKNOWN" => Some(Self::Unknown),
+                "SANDBOX_STATE_SANDBOXED" => Some(Self::Sandboxed),
+                "SANDBOX_STATE_UNSANDBOXED" => Some(Self::Unsandboxed),
+                "SANDBOX_STATE_PARTIALLY_SANDBOXED" => Some(Self::PartiallySandboxed),
+                _ => None,
+            }
+        }
+    }
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -4584,6 +5833,8 @@ pub struct WifiAlerts {
     pub only_overflight_blocked: bool,
     #[prost(bool, tag = "24")]
     pub offline_networks_disabled: bool,
+    #[prost(bool, tag = "25")]
+    pub wired_mesh_not_using_wan_iface: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -4599,6 +5850,8 @@ pub struct WifiGetStatusResponse {
     pub ipv4_wan_address: ::prost::alloc::string::String,
     #[prost(string, repeated, tag = "1017")]
     pub ipv6_wan_addresses: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(uint32, tag = "1034")]
+    pub hops_from_controller: u32,
     #[prost(float, tag = "1004")]
     pub ping_drop_rate: f32,
     #[prost(float, tag = "1021")]
@@ -4661,6 +5914,16 @@ pub struct WifiGetStatusResponse {
     pub setup_requirement: ::core::option::Option<WifiSetupRequirement>,
     #[prost(float, tag = "1030")]
     pub secs_since_last_public_ipv4_change: f32,
+    #[prost(bool, tag = "1032")]
+    pub using_individualized_calibration: bool,
+    #[prost(enumeration = "CalibrationPartitionsState", tag = "1033")]
+    pub calibration_partitions_state: i32,
+    #[prost(bool, tag = "1035")]
+    pub no_wan_link: bool,
+    #[prost(string, tag = "1036")]
+    pub public_ipv4: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "1037")]
+    pub usb_devices: ::prost::alloc::vec::Vec<UsbDevice>,
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -4893,6 +6156,8 @@ pub struct StarlinkRoutersHourlyMetricsV2 {
     >,
     #[prost(message, optional, tag = "4")]
     pub sys_hw_gen: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "22")]
+    pub sys_hw_index: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "5")]
     pub sys_sw: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(message, optional, tag = "6")]
@@ -4923,6 +6188,12 @@ pub struct StarlinkRoutersHourlyMetricsV2 {
     pub sys_ubi_bad_peb: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "19")]
     pub sys_board_rev: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "20")]
+    pub sys_calibration_state: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "21")]
+    pub sys_calibration_partitions_state: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "23")]
+    pub sys_nand_spare_blocks_used: ::core::option::Option<i32>,
     #[prost(message, optional, tag = "100")]
     pub radios_2ghz_channel: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "101")]
@@ -4943,6 +6214,8 @@ pub struct StarlinkRoutersHourlyMetricsV2 {
     pub radios_2ghz_antenna4_tssi: ::core::option::Option<f32>,
     #[prost(message, optional, tag = "104")]
     pub radios_2ghz_iface_count: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "169")]
+    pub radios_2ghz_mlo_iface_count: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "105")]
     pub radios_2ghz_chan_busy_fraction: ::core::option::Option<f32>,
     #[prost(message, optional, tag = "106")]
@@ -4971,6 +6244,14 @@ pub struct StarlinkRoutersHourlyMetricsV2 {
     pub radios_2ghz_tx_packet_error_rate: ::core::option::Option<f32>,
     #[prost(message, optional, tag = "118")]
     pub radios_2ghz_tx_airtime_fraction: ::core::option::Option<f32>,
+    #[prost(message, optional, tag = "220")]
+    pub radios_2ghz_multi_user_beamformer: ::core::option::Option<u64>,
+    #[prost(message, optional, tag = "221")]
+    pub radios_2ghz_multi_user_mpdu: ::core::option::Option<u64>,
+    #[prost(message, optional, tag = "222")]
+    pub radios_2ghz_multi_user_mpdu_successes: ::core::option::Option<u64>,
+    #[prost(message, optional, tag = "226")]
+    pub radios_2ghz_preamble_puncturing_bitmap: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "119")]
     pub radios_5ghz_channel: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "120")]
@@ -4991,6 +6272,8 @@ pub struct StarlinkRoutersHourlyMetricsV2 {
     pub radios_5ghz_antenna4_tssi: ::core::option::Option<f32>,
     #[prost(message, optional, tag = "123")]
     pub radios_5ghz_iface_count: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "179")]
+    pub radios_5ghz_mlo_iface_count: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "124")]
     pub radios_5ghz_chan_busy_fraction: ::core::option::Option<f32>,
     #[prost(message, optional, tag = "125")]
@@ -5019,6 +6302,14 @@ pub struct StarlinkRoutersHourlyMetricsV2 {
     pub radios_5ghz_tx_packet_error_rate: ::core::option::Option<f32>,
     #[prost(message, optional, tag = "137")]
     pub radios_5ghz_tx_airtime_fraction: ::core::option::Option<f32>,
+    #[prost(message, optional, tag = "223")]
+    pub radios_5ghz_multi_user_beamformer: ::core::option::Option<u64>,
+    #[prost(message, optional, tag = "224")]
+    pub radios_5ghz_multi_user_mpdu: ::core::option::Option<u64>,
+    #[prost(message, optional, tag = "225")]
+    pub radios_5ghz_multi_user_mpdu_successes: ::core::option::Option<u64>,
+    #[prost(message, optional, tag = "227")]
+    pub radios_5ghz_preamble_puncturing_bitmap: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "138")]
     pub radios_5ghz_high_channel: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "139")]
@@ -5087,6 +6378,10 @@ pub struct StarlinkRoutersHourlyMetricsV2 {
     pub radios_5ghz_high_thermal_throttled_seconds: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "210")]
     pub board_temp: ::core::option::Option<f32>,
+    #[prost(message, optional, tag = "213")]
+    pub ambient_temp: ::core::option::Option<f32>,
+    #[prost(message, optional, tag = "214")]
+    pub cpu_temp: ::core::option::Option<f32>,
     #[prost(message, optional, tag = "211")]
     pub poe_mcu_die_temp: ::core::option::Option<f32>,
     #[prost(message, optional, tag = "212")]
@@ -5133,6 +6428,10 @@ pub struct StarlinkRoutersHourlyMetricsV2 {
     pub ifaces_wan_eth_tx_packets: ::core::option::Option<i64>,
     #[prost(message, optional, tag = "313")]
     pub ifaces_wan_eth_tx_errors: ::core::option::Option<i64>,
+    #[prost(message, optional, tag = "321")]
+    pub ifaces_wan_port: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(message, optional, tag = "330")]
+    pub usb_device_count: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "400")]
     pub clients: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "401")]
@@ -5141,6 +6440,10 @@ pub struct StarlinkRoutersHourlyMetricsV2 {
     pub clients_5ghz: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "413")]
     pub clients_5ghz_high: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "436")]
+    pub clients_wireless: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "437")]
+    pub clients_mlo: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "403")]
     pub clients_eth: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "429")]
@@ -5149,6 +6452,8 @@ pub struct StarlinkRoutersHourlyMetricsV2 {
     pub clients_5ghz_rx_bandwidth_40mhz: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "431")]
     pub clients_5ghz_rx_bandwidth_80mhz: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "435")]
+    pub clients_5ghz_rx_bandwidth_160mhz: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "404")]
     pub clients_repeater: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "405")]
@@ -5195,6 +6500,12 @@ pub struct StarlinkRoutersHourlyMetricsV2 {
     pub repeater_latency_ms_1h_avg: ::core::option::Option<f32>,
     #[prost(message, optional, tag = "428")]
     pub mesh_topology_change_count_1d: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "432")]
+    pub mac_exports_successful: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "433")]
+    pub mac_exports_server_connect_errors: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "434")]
+    pub mac_exports_server_send_errors: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "600")]
     pub ping_seconds_since_last_1s_outage: ::core::option::Option<f32>,
     #[prost(message, optional, tag = "601")]
@@ -5237,8 +6548,32 @@ pub struct StarlinkRoutersHourlyMetricsV2 {
     pub ping_pop_ipv6_latency_last_1h: ::core::option::Option<f32>,
     #[prost(message, optional, tag = "700")]
     pub client_speedtest_router_download_mbps: ::core::option::Option<f32>,
+    #[prost(message, optional, tag = "713")]
+    pub client_speedtest_router_download_total_bytes_transferred: ::core::option::Option<
+        u64,
+    >,
+    #[prost(message, optional, tag = "714")]
+    pub client_speedtest_router_download_bytes_transferred_duration_s: ::core::option::Option<
+        u32,
+    >,
+    #[prost(message, optional, tag = "715")]
+    pub client_speedtest_router_download_target_ipv6_low: ::core::option::Option<u64>,
+    #[prost(message, optional, tag = "716")]
+    pub client_speedtest_router_download_target_ipv6_high: ::core::option::Option<u64>,
     #[prost(message, optional, tag = "701")]
     pub client_speedtest_router_upload_mbps: ::core::option::Option<f32>,
+    #[prost(message, optional, tag = "717")]
+    pub client_speedtest_router_upload_total_bytes_transferred: ::core::option::Option<
+        u64,
+    >,
+    #[prost(message, optional, tag = "718")]
+    pub client_speedtest_router_upload_bytes_transferred_duration_s: ::core::option::Option<
+        u32,
+    >,
+    #[prost(message, optional, tag = "719")]
+    pub client_speedtest_router_upload_target_ipv6_low: ::core::option::Option<u64>,
+    #[prost(message, optional, tag = "720")]
+    pub client_speedtest_router_upload_target_ipv6_high: ::core::option::Option<u64>,
     #[prost(message, optional, tag = "702")]
     pub client_speedtest_router_rssi: ::core::option::Option<f32>,
     #[prost(message, optional, tag = "703")]
@@ -5287,6 +6622,30 @@ pub struct StarlinkRoutersHourlyMetricsV2 {
     pub speedtest_tcp_1_upload_mbps_avg: ::core::option::Option<f32>,
     #[prost(message, optional, tag = "811")]
     pub speedtest_tcp_1_upload_mbps_max: ::core::option::Option<f32>,
+    #[prost(message, optional, tag = "812")]
+    pub speedtest_tcp_8_download_mean_tcp_connect_time: ::core::option::Option<f32>,
+    #[prost(message, optional, tag = "813")]
+    pub speedtest_tcp_8_upload_mean_tcp_connect_time: ::core::option::Option<f32>,
+    #[prost(string, repeated, tag = "814")]
+    pub speedtest_tcp_8_download_cf_ray_headers: ::prost::alloc::vec::Vec<
+        ::prost::alloc::string::String,
+    >,
+    #[prost(string, repeated, tag = "815")]
+    pub speedtest_tcp_8_upload_cf_ray_headers: ::prost::alloc::vec::Vec<
+        ::prost::alloc::string::String,
+    >,
+    #[prost(message, optional, tag = "816")]
+    pub speedtest_tcp_1_download_mean_tcp_connect_time: ::core::option::Option<f32>,
+    #[prost(message, optional, tag = "817")]
+    pub speedtest_tcp_1_upload_mean_tcp_connect_time: ::core::option::Option<f32>,
+    #[prost(string, repeated, tag = "818")]
+    pub speedtest_tcp_1_download_cf_ray_headers: ::prost::alloc::vec::Vec<
+        ::prost::alloc::string::String,
+    >,
+    #[prost(string, repeated, tag = "819")]
+    pub speedtest_tcp_1_upload_cf_ray_headers: ::prost::alloc::vec::Vec<
+        ::prost::alloc::string::String,
+    >,
     #[prost(message, optional, tag = "900")]
     pub dish_cell_id: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "1000")]
@@ -5327,6 +6686,18 @@ pub struct StarlinkRoutersHourlyMetricsV2 {
     pub config_disable_update_reboot: ::core::option::Option<bool>,
     #[prost(message, optional, tag = "1031")]
     pub config_https_content_hosting_enabled: ::core::option::Option<bool>,
+    #[prost(message, optional, tag = "1032")]
+    pub config_only_overflight_blocking_enabled: ::core::option::Option<bool>,
+    #[prost(message, optional, tag = "1033")]
+    pub config_offline_networks_disablement_enabled: ::core::option::Option<bool>,
+    #[prost(message, optional, tag = "1034")]
+    pub config_custom_dns_disabled: ::core::option::Option<bool>,
+    #[prost(message, optional, tag = "1037")]
+    pub config_outdoor_mode: ::core::option::Option<bool>,
+    #[prost(message, optional, tag = "1038")]
+    pub config_mdns_repeater_over_network_groups: ::core::option::Option<bool>,
+    #[prost(message, optional, tag = "1039")]
+    pub config_multi_tenant_role: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "1018")]
     pub config_disable_2ghz: ::core::option::Option<bool>,
     #[prost(message, optional, tag = "1019")]
@@ -5349,6 +6720,40 @@ pub struct StarlinkRoutersHourlyMetricsV2 {
     pub config_networks_client_isolation: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "1027")]
     pub config_networks_bands_split: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "1035")]
+    pub config_networks_user: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "1209")]
+    pub config_networks_gdl90: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "1040")]
+    pub wifi_reload_count: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "1041")]
+    pub radius_reload_count: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "1042")]
+    pub openssh_reload_count: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "1043")]
+    pub iptables_reload_count: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "1044")]
+    pub ebtables_reload_count: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "1045")]
+    pub traffic_control_reload_count: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "1046")]
+    pub dhcp_reload_count: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "1047")]
+    pub dhcpv6_reload_count: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "1048")]
+    pub system_reload_count: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "1049")]
+    pub dns_reload_count: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "1050")]
+    pub https_reload_count: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "1051")]
+    pub band_steering_reload_count: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "1052")]
+    pub commit_count: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "1053")]
+    pub network_reload_count: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "1055")]
+    pub gdl90_reload_count: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "1101")]
     pub wan_traffic_control_cake_bytes: ::core::option::Option<i64>,
     #[prost(message, optional, tag = "1102")]
@@ -5383,6 +6788,14 @@ pub struct StarlinkRoutersHourlyMetricsV2 {
     pub dns_forwards_dropped: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "1206")]
     pub dns_forwards_with_backup: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "1207")]
+    pub dns_forwards_truncated: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "1208")]
+    pub dns_forwards_tcp_fallback: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "1300")]
+    pub tenant_routers: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "1302")]
+    pub tenant_has_macsec: ::core::option::Option<bool>,
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -5473,6 +6886,22 @@ pub struct StarlinkRouterClientSpeedtests {
     pub router_target: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(message, optional, tag = "22")]
     pub router_tcp_streams: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "40")]
+    pub router_download_total_bytes_transferred: ::core::option::Option<u64>,
+    #[prost(message, optional, tag = "41")]
+    pub router_download_bytes_transferred_duration_s: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "42")]
+    pub router_download_target_ipv6_low: ::core::option::Option<u64>,
+    #[prost(message, optional, tag = "43")]
+    pub router_download_target_ipv6_high: ::core::option::Option<u64>,
+    #[prost(message, optional, tag = "44")]
+    pub router_upload_total_bytes_transferred: ::core::option::Option<u64>,
+    #[prost(message, optional, tag = "45")]
+    pub router_upload_bytes_transferred_duration_s: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "46")]
+    pub router_upload_target_ipv6_low: ::core::option::Option<u64>,
+    #[prost(message, optional, tag = "47")]
+    pub router_upload_target_ipv6_high: ::core::option::Option<u64>,
     #[prost(message, optional, tag = "23")]
     pub wifi_download_start_time: ::core::option::Option<
         super::telemetron::public::common::TimestampInfo,
@@ -5499,6 +6928,8 @@ pub struct StarlinkRouterClients {
     pub client_id: u32,
     #[prost(string, tag = "4")]
     pub client_telem_index: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "5")]
+    pub using_mlo: ::core::option::Option<bool>,
     #[prost(message, optional, tag = "119")]
     pub router_hw: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(message, optional, tag = "120")]
@@ -5539,6 +6970,114 @@ pub struct StarlinkRouterClients {
     pub rx_spatial_streams: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "114")]
     pub rx_phy_mode: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "180")]
+    pub tx_wmm_voice_bytes: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "181")]
+    pub tx_wmm_video_bytes: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "182")]
+    pub tx_wmm_best_effort_bytes: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "183")]
+    pub tx_wmm_background_bytes: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "184")]
+    pub rx_wmm_voice_bytes: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "185")]
+    pub rx_wmm_video_bytes: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "186")]
+    pub rx_wmm_best_effort_bytes: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "187")]
+    pub rx_wmm_background_bytes: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "188")]
+    pub rx_wmm_voice_bytes_failed: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "189")]
+    pub rx_wmm_video_bytes_failed: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "190")]
+    pub rx_wmm_best_effort_bytes_failed: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "191")]
+    pub rx_wmm_background_bytes_failed: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "160")]
+    pub link_2ghz_radio_channel: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "161")]
+    pub link_2ghz_rssi: ::core::option::Option<f32>,
+    #[prost(message, optional, tag = "162")]
+    pub link_2ghz_rx_mcs: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "163")]
+    pub link_2ghz_tx_mcs: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "164")]
+    pub link_2ghz_rx_rate: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "165")]
+    pub link_2ghz_tx_rate: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "166")]
+    pub link_2ghz_rx_bandwidth: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "167")]
+    pub link_2ghz_rx_spatial_streams: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "168")]
+    pub link_2ghz_rx_phy_mode: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "192")]
+    pub link_2ghz_tx_wmm_voice_bytes: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "193")]
+    pub link_2ghz_tx_wmm_video_bytes: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "194")]
+    pub link_2ghz_tx_wmm_best_effort_bytes: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "195")]
+    pub link_2ghz_tx_wmm_background_bytes: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "196")]
+    pub link_2ghz_rx_wmm_voice_bytes: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "197")]
+    pub link_2ghz_rx_wmm_video_bytes: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "198")]
+    pub link_2ghz_rx_wmm_best_effort_bytes: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "199")]
+    pub link_2ghz_rx_wmm_background_bytes: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "200")]
+    pub link_2ghz_rx_wmm_voice_bytes_failed: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "201")]
+    pub link_2ghz_rx_wmm_video_bytes_failed: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "202")]
+    pub link_2ghz_rx_wmm_best_effort_bytes_failed: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "203")]
+    pub link_2ghz_rx_wmm_background_bytes_failed: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "170")]
+    pub link_5ghz_radio_channel: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "171")]
+    pub link_5ghz_rssi: ::core::option::Option<f32>,
+    #[prost(message, optional, tag = "172")]
+    pub link_5ghz_rx_mcs: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "173")]
+    pub link_5ghz_tx_mcs: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "174")]
+    pub link_5ghz_rx_rate: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "175")]
+    pub link_5ghz_tx_rate: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "176")]
+    pub link_5ghz_rx_bandwidth: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "177")]
+    pub link_5ghz_rx_spatial_streams: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "178")]
+    pub link_5ghz_rx_phy_mode: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "204")]
+    pub link_5ghz_tx_wmm_voice_bytes: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "205")]
+    pub link_5ghz_tx_wmm_video_bytes: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "206")]
+    pub link_5ghz_tx_wmm_best_effort_bytes: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "207")]
+    pub link_5ghz_tx_wmm_background_bytes: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "208")]
+    pub link_5ghz_rx_wmm_voice_bytes: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "209")]
+    pub link_5ghz_rx_wmm_video_bytes: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "210")]
+    pub link_5ghz_rx_wmm_best_effort_bytes: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "211")]
+    pub link_5ghz_rx_wmm_background_bytes: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "212")]
+    pub link_5ghz_rx_wmm_voice_bytes_failed: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "213")]
+    pub link_5ghz_rx_wmm_video_bytes_failed: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "214")]
+    pub link_5ghz_rx_wmm_best_effort_bytes_failed: ::core::option::Option<u32>,
+    #[prost(message, optional, tag = "215")]
+    pub link_5ghz_rx_wmm_background_bytes_failed: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "118")]
     pub mesh_hops: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "124")]
@@ -5557,6 +7096,12 @@ pub struct StarlinkRouterClients {
     pub ping_latency_last_1h: ::core::option::Option<f32>,
     #[prost(message, optional, tag = "117")]
     pub steer_state: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(message, optional, tag = "216")]
+    pub steer_success_rate: ::core::option::Option<f32>,
+    #[prost(message, optional, tag = "217")]
+    pub steer_fail_and_dissoc_rate: ::core::option::Option<f32>,
+    #[prost(message, optional, tag = "218")]
+    pub steer_fail_no_dissoc_rate: ::core::option::Option<f32>,
     #[prost(message, optional, tag = "126")]
     pub blocked: ::core::option::Option<bool>,
     #[prost(message, optional, tag = "150")]
@@ -5719,6 +7264,8 @@ pub struct WifiGetFirewallResponse {
     pub iptables: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub iptables_6: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub ipset: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -6155,6 +7702,222 @@ pub struct WifiUpdateResponse {
     #[prost(message, optional, tag = "1")]
     pub stats: ::core::option::Option<WifiSoftwareUpdateStats>,
 }
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WifiRunDebugNetsysRequest {}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WifiRunDebugNetsysResponse {}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WifiResetEthPhyRequest {}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WifiResetEthPhyResponse {}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WifiFlushHardwareNatRequest {}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WifiFlushHardwareNatResponse {}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WifiStartTracerouteRequest {
+    #[prost(string, tag = "1")]
+    pub target: ::prost::alloc::string::String,
+    #[prost(enumeration = "WifiTracerouteIpFamily", tag = "2")]
+    pub ip_family: i32,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WifiGetTracerouteStatusRequest {}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct WifiGetTracerouteStatusResponse {
+    #[prost(message, optional, tag = "1")]
+    pub status: ::core::option::Option<WifiTracerouteStatus>,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct WifiTracerouteHop {
+    #[prost(uint32, tag = "1")]
+    pub hop_number: u32,
+    #[prost(string, tag = "2")]
+    pub ip_address: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub hostname: ::prost::alloc::string::String,
+    #[prost(float, repeated, tag = "4")]
+    pub rtt_ms: ::prost::alloc::vec::Vec<f32>,
+    #[prost(bool, tag = "5")]
+    pub timeout: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct WifiTracerouteStatus {
+    #[prost(enumeration = "WifiTracerouteState", tag = "1")]
+    pub state: i32,
+    #[prost(string, tag = "2")]
+    pub target: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub target_ip: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "4")]
+    pub hops: ::prost::alloc::vec::Vec<WifiTracerouteHop>,
+    #[prost(float, tag = "5")]
+    pub duration_s: f32,
+    #[prost(enumeration = "WifiTracerouteIpFamily", tag = "6")]
+    pub resolved_ip_family: i32,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WifiDfsNopInfo {
+    #[prost(uint32, tag = "1")]
+    pub remaining_seconds: u32,
+    #[prost(uint32, tag = "2")]
+    pub total_seconds: u32,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WifiDfsCacInfo {
+    #[prost(uint32, tag = "1")]
+    pub remaining_seconds: u32,
+    #[prost(uint32, tag = "2")]
+    pub total_seconds: u32,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct WifiChannelLists {
+    #[prost(uint32, repeated, tag = "1")]
+    pub all_regulatory: ::prost::alloc::vec::Vec<u32>,
+    #[prost(uint32, repeated, tag = "2")]
+    pub dfs_required: ::prost::alloc::vec::Vec<u32>,
+    #[prost(uint32, repeated, tag = "3")]
+    pub dfs_radar_detected: ::prost::alloc::vec::Vec<u32>,
+    #[prost(map = "uint32, message", tag = "4")]
+    pub dfs_nop_info: ::std::collections::HashMap<u32, WifiDfsNopInfo>,
+    #[prost(uint32, repeated, tag = "5")]
+    pub allowed_channel_list: ::prost::alloc::vec::Vec<u32>,
+    #[prost(message, optional, tag = "6")]
+    pub acs_selected: ::core::option::Option<u32>,
+    #[prost(uint32, repeated, tag = "7")]
+    pub manually_skipped: ::prost::alloc::vec::Vec<u32>,
+    #[prost(map = "uint32, message", tag = "8")]
+    pub dfs_cac_info: ::std::collections::HashMap<u32, WifiDfsCacInfo>,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct WifiRadioChannels {
+    #[prost(string, tag = "1")]
+    pub band: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub country_code: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub regulatory_domain: ::prost::alloc::string::String,
+    #[prost(uint32, tag = "4")]
+    pub current_channel: u32,
+    #[prost(string, tag = "5")]
+    pub current_bandwidth: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "6")]
+    pub channels: ::core::option::Option<WifiChannelLists>,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WifiGetChannelsRequest {}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct WifiGetChannelsResponse {
+    #[prost(message, optional, tag = "1")]
+    pub channels_2ghz: ::core::option::Option<WifiRadioChannels>,
+    #[prost(message, optional, tag = "2")]
+    pub channels_5ghz: ::core::option::Option<WifiRadioChannels>,
+    #[prost(message, optional, tag = "3")]
+    pub channels_5ghz_high: ::core::option::Option<WifiRadioChannels>,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum WifiTracerouteIpFamily {
+    Unknown = 0,
+    Ipv4 = 1,
+    Ipv6 = 2,
+}
+impl WifiTracerouteIpFamily {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unknown => "WIFI_TRACEROUTE_IP_FAMILY_UNKNOWN",
+            Self::Ipv4 => "WIFI_TRACEROUTE_IP_FAMILY_IPV4",
+            Self::Ipv6 => "WIFI_TRACEROUTE_IP_FAMILY_IPV6",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "WIFI_TRACEROUTE_IP_FAMILY_UNKNOWN" => Some(Self::Unknown),
+            "WIFI_TRACEROUTE_IP_FAMILY_IPV4" => Some(Self::Ipv4),
+            "WIFI_TRACEROUTE_IP_FAMILY_IPV6" => Some(Self::Ipv6),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum WifiTracerouteState {
+    Idle = 0,
+    Running = 1,
+    CompletedTargetReached = 2,
+    CompletedTargetNotReached = 3,
+    ExecFailed = 4,
+    TimedOut = 5,
+    OutputTooLarge = 6,
+    InternalError = 7,
+    Interrupted = 8,
+}
+impl WifiTracerouteState {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Idle => "WIFI_TRACEROUTE_STATE_IDLE",
+            Self::Running => "WIFI_TRACEROUTE_STATE_RUNNING",
+            Self::CompletedTargetReached => {
+                "WIFI_TRACEROUTE_STATE_COMPLETED_TARGET_REACHED"
+            }
+            Self::CompletedTargetNotReached => {
+                "WIFI_TRACEROUTE_STATE_COMPLETED_TARGET_NOT_REACHED"
+            }
+            Self::ExecFailed => "WIFI_TRACEROUTE_STATE_EXEC_FAILED",
+            Self::TimedOut => "WIFI_TRACEROUTE_STATE_TIMED_OUT",
+            Self::OutputTooLarge => "WIFI_TRACEROUTE_STATE_OUTPUT_TOO_LARGE",
+            Self::InternalError => "WIFI_TRACEROUTE_STATE_INTERNAL_ERROR",
+            Self::Interrupted => "WIFI_TRACEROUTE_STATE_INTERRUPTED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "WIFI_TRACEROUTE_STATE_IDLE" => Some(Self::Idle),
+            "WIFI_TRACEROUTE_STATE_RUNNING" => Some(Self::Running),
+            "WIFI_TRACEROUTE_STATE_COMPLETED_TARGET_REACHED" => {
+                Some(Self::CompletedTargetReached)
+            }
+            "WIFI_TRACEROUTE_STATE_COMPLETED_TARGET_NOT_REACHED" => {
+                Some(Self::CompletedTargetNotReached)
+            }
+            "WIFI_TRACEROUTE_STATE_EXEC_FAILED" => Some(Self::ExecFailed),
+            "WIFI_TRACEROUTE_STATE_TIMED_OUT" => Some(Self::TimedOut),
+            "WIFI_TRACEROUTE_STATE_OUTPUT_TOO_LARGE" => Some(Self::OutputTooLarge),
+            "WIFI_TRACEROUTE_STATE_INTERNAL_ERROR" => Some(Self::InternalError),
+            "WIFI_TRACEROUTE_STATE_INTERRUPTED" => Some(Self::Interrupted),
+            _ => None,
+        }
+    }
+}
 /// Generated client implementations.
 pub mod mesh_client {
     #![allow(
@@ -6272,6 +8035,123 @@ pub mod mesh_client {
         }
     }
 }
+/// Generated client implementations.
+pub mod tenant_manager_client {
+    #![allow(
+        unused_variables,
+        dead_code,
+        missing_docs,
+        clippy::wildcard_imports,
+        clippy::let_unit_value,
+    )]
+    use tonic::codegen::*;
+    use tonic::codegen::http::Uri;
+    #[derive(Debug, Clone)]
+    pub struct TenantManagerClient<T> {
+        inner: tonic::client::Grpc<T>,
+    }
+    impl TenantManagerClient<tonic::transport::Channel> {
+        /// Attempt to create a new client by connecting to a given endpoint.
+        pub async fn connect<D>(dst: D) -> Result<Self, tonic::transport::Error>
+        where
+            D: TryInto<tonic::transport::Endpoint>,
+            D::Error: Into<StdError>,
+        {
+            let conn = tonic::transport::Endpoint::new(dst)?.connect().await?;
+            Ok(Self::new(conn))
+        }
+    }
+    impl<T> TenantManagerClient<T>
+    where
+        T: tonic::client::GrpcService<tonic::body::Body>,
+        T::Error: Into<StdError>,
+        T::ResponseBody: Body<Data = Bytes> + std::marker::Send + 'static,
+        <T::ResponseBody as Body>::Error: Into<StdError> + std::marker::Send,
+    {
+        pub fn new(inner: T) -> Self {
+            let inner = tonic::client::Grpc::new(inner);
+            Self { inner }
+        }
+        pub fn with_origin(inner: T, origin: Uri) -> Self {
+            let inner = tonic::client::Grpc::with_origin(inner, origin);
+            Self { inner }
+        }
+        pub fn with_interceptor<F>(
+            inner: T,
+            interceptor: F,
+        ) -> TenantManagerClient<InterceptedService<T, F>>
+        where
+            F: tonic::service::Interceptor,
+            T::ResponseBody: Default,
+            T: tonic::codegen::Service<
+                http::Request<tonic::body::Body>,
+                Response = http::Response<
+                    <T as tonic::client::GrpcService<tonic::body::Body>>::ResponseBody,
+                >,
+            >,
+            <T as tonic::codegen::Service<
+                http::Request<tonic::body::Body>,
+            >>::Error: Into<StdError> + std::marker::Send + std::marker::Sync,
+        {
+            TenantManagerClient::new(InterceptedService::new(inner, interceptor))
+        }
+        /// Compress requests with the given encoding.
+        ///
+        /// This requires the server to support it otherwise it might respond with an
+        /// error.
+        #[must_use]
+        pub fn send_compressed(mut self, encoding: CompressionEncoding) -> Self {
+            self.inner = self.inner.send_compressed(encoding);
+            self
+        }
+        /// Enable decompressing responses.
+        #[must_use]
+        pub fn accept_compressed(mut self, encoding: CompressionEncoding) -> Self {
+            self.inner = self.inner.accept_compressed(encoding);
+            self
+        }
+        /// Limits the maximum size of a decoded message.
+        ///
+        /// Default: `4MB`
+        #[must_use]
+        pub fn max_decoding_message_size(mut self, limit: usize) -> Self {
+            self.inner = self.inner.max_decoding_message_size(limit);
+            self
+        }
+        /// Limits the maximum size of an encoded message.
+        ///
+        /// Default: `usize::MAX`
+        #[must_use]
+        pub fn max_encoding_message_size(mut self, limit: usize) -> Self {
+            self.inner = self.inner.max_encoding_message_size(limit);
+            self
+        }
+        pub async fn check_in(
+            &mut self,
+            request: impl tonic::IntoRequest<super::CheckInRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::CheckInResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/SpaceX.API.Device.TenantManager/CheckIn",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(GrpcMethod::new("SpaceX.API.Device.TenantManager", "CheckIn"));
+            self.inner.unary(req, path, codec).await
+        }
+    }
+}
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ToDevice {
@@ -6341,7 +8221,7 @@ pub struct Request {
     pub target_id: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Request",
-        tags = "15, 1006, 1078, 1005, 1034, 1011, 1008, 1007, 1012, 1015, 1009, 1016, 1004, 1001, 1013, 1010, 1003, 1014, 1017, 1019, 1020, 1021, 1022, 1023, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 2002, 2003, 2008, 2007, 2009, 2010, 2011, 2013, 2014, 2015, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 3002, 3007, 3001, 3009, 3003, 3012, 3013, 3015, 3017, 3016, 3018, 3028, 3019, 3020, 3021, 3024, 3025, 3026, 3027, 3029, 3030, 3031, 4001, 4003, 4004, 5000, 5001, 6000"
+        tags = "15, 1006, 1078, 1005, 1034, 1011, 1008, 1007, 1012, 1015, 1009, 1016, 1004, 1001, 1013, 1010, 1003, 1014, 1017, 1019, 1021, 1022, 1023, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 2002, 2003, 2008, 2007, 2009, 2010, 2011, 2013, 2014, 2015, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2026, 2027, 2028, 2029, 2030, 2031, 2032, 3002, 3007, 3001, 3009, 3003, 3012, 3013, 3015, 3017, 3016, 3018, 3028, 3019, 3020, 3021, 3024, 3025, 3026, 3027, 3029, 3030, 3031, 3032, 3033, 3034, 3035, 3036, 3037, 3038, 4001, 4003, 4004, 5000, 5001, 6000, 7000, 7001, 7002"
     )]
     pub request: ::core::option::Option<request::Request>,
 }
@@ -6390,12 +8270,11 @@ pub mod request {
         GetLocation(super::GetLocationRequest),
         #[prost(message, tag = "1019")]
         GetHeapDump(super::GetHeapDumpRequest),
-        #[prost(message, tag = "1020")]
-        RestartControl(super::RestartControlRequest),
         #[prost(message, tag = "1021")]
         Fuse(super::FuseRequest),
         #[prost(message, tag = "1022")]
         GetPersistentStats(super::GetPersistentStatsRequest),
+        #[deprecated]
         #[prost(message, tag = "1023")]
         GetConnections(super::GetConnectionsRequest),
         #[prost(message, tag = "1027")]
@@ -6461,6 +8340,22 @@ pub mod request {
         ResetButton(super::ResetButtonRequest),
         #[prost(message, tag = "2023")]
         SetPerVehicleConfig(super::SoftwareUpdateRequest),
+        #[prost(message, tag = "2024")]
+        DishAviationTest(super::DishAviationTestRequest),
+        #[prost(message, tag = "2026")]
+        DishInhibitRf(super::DishInhibitRfRequest),
+        #[prost(message, tag = "2027")]
+        ZtlmQuery(super::ZtlmQueryRequest),
+        #[prost(message, tag = "2028")]
+        DishStartTestModeServer(super::DishStartTestModeServerRequest),
+        #[prost(message, tag = "2029")]
+        UserReportedIssue(super::UserReportedIssueRequest),
+        #[prost(message, tag = "2030")]
+        DishSetAutoOff(super::DishSetAutoOffRequest),
+        #[prost(message, tag = "2031")]
+        DishLed(super::DishLedRequest),
+        #[prost(message, tag = "2032")]
+        DishBattery(super::DishBatteryRequest),
         #[prost(message, tag = "3002")]
         WifiGetClients(super::WifiGetClientsRequest),
         #[prost(message, tag = "3007")]
@@ -6506,6 +8401,20 @@ pub mod request {
         WifiToggleUmbilicalMode(super::WifiToggleUmbilicalModeRequest),
         #[prost(message, tag = "3031")]
         WifiClientSandbox(super::WifiClientSandboxRequest),
+        #[prost(message, tag = "3032")]
+        WifiRunDebugNetsys(super::WifiRunDebugNetsysRequest),
+        #[prost(message, tag = "3033")]
+        WifiResetEthPhy(super::WifiResetEthPhyRequest),
+        #[prost(message, tag = "3034")]
+        WifiFlushHardwareNat(super::WifiFlushHardwareNatRequest),
+        #[prost(message, tag = "3035")]
+        WifiWriteCalibration(super::WifiWriteCalibrationRequest),
+        #[prost(message, tag = "3036")]
+        WifiStartTraceroute(super::WifiStartTracerouteRequest),
+        #[prost(message, tag = "3037")]
+        WifiGetTracerouteStatus(super::WifiGetTracerouteStatusRequest),
+        #[prost(message, tag = "3038")]
+        WifiGetChannels(super::WifiGetChannelsRequest),
         #[prost(message, tag = "4001")]
         TransceiverIfLoopbackTest(super::TransceiverIfLoopbackTestRequest),
         #[prost(message, tag = "4003")]
@@ -6518,6 +8427,12 @@ pub mod request {
         FinishUnlock(super::services::unlock::FinishUnlockRequest),
         #[prost(message, tag = "6000")]
         GetDiagnostics(super::GetDiagnosticsRequest),
+        #[prost(message, tag = "7000")]
+        GetGnssMeasurement(super::GetGnssMeasurementRequest),
+        #[prost(message, tag = "7001")]
+        ToggleMode(super::ToggleModeRequest),
+        #[prost(message, tag = "7002")]
+        ToggleModeStatus(super::GetToggleModeRequest),
     }
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
@@ -6531,7 +8446,7 @@ pub struct Response {
     pub api_version: u64,
     #[prost(
         oneof = "response::Response",
-        tags = "1006, 1034, 1011, 1004, 1012, 1015, 1009, 1016, 1001, 1003, 1013, 1010, 1014, 1017, 1019, 1020, 1021, 1023, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1035, 1037, 1038, 1041, 2005, 2003, 2006, 2004, 2008, 2002, 2007, 2009, 2010, 2011, 2013, 2015, 2018, 2019, 2020, 2021, 2022, 2023, 3005, 3002, 3006, 3007, 3004, 3001, 3009, 3003, 3022, 3012, 3013, 3015, 3016, 3020, 3021, 3024, 3025, 3026, 3027, 3028, 4001, 4003, 4004, 5000, 5001, 6000, 6001"
+        tags = "1006, 1034, 1011, 1004, 1012, 1015, 1009, 1016, 1001, 1003, 1013, 1010, 1014, 1017, 1019, 1021, 1023, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1035, 1037, 1038, 1041, 2005, 2003, 2006, 2004, 2008, 2002, 2007, 2009, 2010, 2011, 2013, 2015, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2026, 2027, 2028, 2029, 2030, 2031, 2032, 3005, 3002, 3006, 3007, 3004, 3001, 3009, 3003, 3022, 3012, 3013, 3015, 3016, 3020, 3021, 3024, 3025, 3026, 3027, 3028, 3029, 3030, 3031, 3032, 3033, 4001, 4003, 4004, 5000, 5001, 6000, 6001, 7000, 7001, 7002"
     )]
     pub response: ::core::option::Option<response::Response>,
 }
@@ -6570,10 +8485,9 @@ pub mod response {
         GetLocation(super::GetLocationResponse),
         #[prost(message, tag = "1019")]
         GetHeapDump(super::GetHeapDumpResponse),
-        #[prost(message, tag = "1020")]
-        RestartControl(super::RestartControlResponse),
         #[prost(message, tag = "1021")]
         Fuse(super::FuseResponse),
+        #[deprecated]
         #[prost(message, tag = "1023")]
         GetConnections(super::GetConnectionsResponse),
         #[prost(message, tag = "1027")]
@@ -6635,6 +8549,22 @@ pub mod response {
         ResetButton(super::ResetButtonResponse),
         #[prost(message, tag = "2023")]
         SetPerVehicleConfig(super::SetPerVehicleConfigResponse),
+        #[prost(message, tag = "2024")]
+        DishAviationTest(super::DishAviationTestResponse),
+        #[prost(message, tag = "2026")]
+        DishInhibitRf(super::DishInhibitRfResponse),
+        #[prost(message, tag = "2027")]
+        ZtlmQuery(super::ZtlmQueryResponse),
+        #[prost(message, tag = "2028")]
+        DishStartTestModeServer(super::DishStartTestModeServerResponse),
+        #[prost(message, tag = "2029")]
+        UserReportedIssue(super::UserReportedIssueResponse),
+        #[prost(message, tag = "2030")]
+        DishSetAutoOff(super::DishSetAutoOffResponse),
+        #[prost(message, tag = "2031")]
+        DishLed(super::DishLedResponse),
+        #[prost(message, tag = "2032")]
+        DishBattery(super::DishBatteryResponse),
         #[prost(message, tag = "3005")]
         WifiAuthenticate(super::WifiAuthenticateResponse),
         #[prost(message, tag = "3002")]
@@ -6676,6 +8606,16 @@ pub mod response {
         WifiClientSandbox(super::WifiClientSandboxResponse),
         #[prost(message, tag = "3028")]
         WifiUpdate(super::WifiUpdateResponse),
+        #[prost(message, tag = "3029")]
+        WifiRunDebugNetsys(super::WifiRunDebugNetsysResponse),
+        #[prost(message, tag = "3030")]
+        WifiResetEthPhy(super::WifiResetEthPhyResponse),
+        #[prost(message, tag = "3031")]
+        WifiFlushHardwareNat(super::WifiFlushHardwareNatResponse),
+        #[prost(message, tag = "3032")]
+        WifiGetTracerouteStatus(super::WifiGetTracerouteStatusResponse),
+        #[prost(message, tag = "3033")]
+        WifiGetChannels(super::WifiGetChannelsResponse),
         #[prost(message, tag = "4001")]
         TransceiverIfLoopbackTest(super::TransceiverIfLoopbackTestResponse),
         #[prost(message, tag = "4003")]
@@ -6690,6 +8630,12 @@ pub mod response {
         WifiGetDiagnostics(super::WifiGetDiagnosticsResponse),
         #[prost(message, tag = "6001")]
         DishGetDiagnostics(super::DishGetDiagnosticsResponse),
+        #[prost(message, tag = "7000")]
+        GetGnssMeasurement(super::GetGnssMeasurementResponse),
+        #[prost(message, tag = "7001")]
+        ToggleMode(super::ToggleModeResponse),
+        #[prost(message, tag = "7002")]
+        ToggleModeStatus(super::GetToggleModeResponse),
     }
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
@@ -6740,6 +8686,12 @@ pub struct WifiClientSandboxRequest {
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct WifiClientSandboxResponse {}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WifiWriteCalibrationRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub calibration_image: ::prost::alloc::vec::Vec<u8>,
+}
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct WifiClientSandboxStatus {
@@ -6822,6 +8774,7 @@ pub mod get_log_response {
         pub mtk_eth_procs: ::prost::alloc::string::String,
         #[prost(string, tag = "5")]
         pub debug_netsys_0sec: ::prost::alloc::string::String,
+        #[deprecated]
         #[prost(string, tag = "6")]
         pub debug_netsys_2sec: ::prost::alloc::string::String,
     }
@@ -6851,7 +8804,10 @@ pub struct PingHostResponse {
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct GetStatusRequest {}
+pub struct GetStatusRequest {
+    #[prost(enumeration = "RouterRole", tag = "1")]
+    pub router_role: i32,
+}
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RebootRequest {}
@@ -6879,6 +8835,12 @@ pub struct SpeedTestStats {
     pub target: i32,
     #[prost(uint32, tag = "8")]
     pub tcp_streams: u32,
+    #[prost(uint64, tag = "9")]
+    pub upload_bytes_processed: u64,
+    #[prost(uint64, tag = "10")]
+    pub download_bytes_processed: u64,
+    #[prost(uint64, tag = "11")]
+    pub duration_s: u64,
 }
 /// Nested message and enum types in `SpeedTestStats`.
 pub mod speed_test_stats {
@@ -7112,12 +9074,6 @@ pub struct UpdateRequest {
 pub struct UpdateResponse {}
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct RestartControlRequest {}
-#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct RestartControlResponse {}
-#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GetNetworkInterfacesRequest {}
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -7158,6 +9114,10 @@ pub struct GetLocationResponse {
     pub sigma_m: f64,
     #[prost(enumeration = "PositionSource", tag = "3")]
     pub source: i32,
+    #[prost(double, tag = "5")]
+    pub horizontal_speed_mps: f64,
+    #[prost(double, tag = "6")]
+    pub vertical_speed_mps: f64,
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, Copy, PartialEq, ::prost::Message)]
@@ -7342,7 +9302,12 @@ pub struct DishGetEmcResponse {
 pub struct GetPersistentStatsRequest {}
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct StartSpeedtestRequest {}
+pub struct StartSpeedtestRequest {
+    #[prost(int32, tag = "1")]
+    pub duration_s: i32,
+    #[prost(bool, tag = "2")]
+    pub send_telemetry: bool,
+}
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct StartSpeedtestResponse {}
@@ -7611,6 +9576,7 @@ pub mod dish_get_diagnostics_response {
         ScpError = 17,
         Temperature = 18,
         Vtsens = 19,
+        Peripheral = 20,
     }
     impl TestResultCode {
         /// String value of the enum field names used in the ProtoBuf definition.
@@ -7639,6 +9605,7 @@ pub mod dish_get_diagnostics_response {
                 Self::ScpError => "SCP_ERROR",
                 Self::Temperature => "TEMPERATURE",
                 Self::Vtsens => "VTSENS",
+                Self::Peripheral => "PERIPHERAL",
             }
         }
         /// Creates an enum from field names used in the ProtoBuf definition.
@@ -7664,6 +9631,7 @@ pub mod dish_get_diagnostics_response {
                 "SCP_ERROR" => Some(Self::ScpError),
                 "TEMPERATURE" => Some(Self::Temperature),
                 "VTSENS" => Some(Self::Vtsens),
+                "PERIPHERAL" => Some(Self::Peripheral),
                 _ => None,
             }
         }
@@ -7697,6 +9665,7 @@ pub mod dish_get_diagnostics_response {
         MovingTooFastForPolicy = 14,
         UnderAviationFlyoverLimits = 15,
         BlockedArea = 16,
+        OutsideHomeRegion = 17,
     }
     impl DisablementCode {
         /// String value of the enum field names used in the ProtoBuf definition.
@@ -7720,6 +9689,7 @@ pub mod dish_get_diagnostics_response {
                 Self::MovingTooFastForPolicy => "MOVING_TOO_FAST_FOR_POLICY",
                 Self::UnderAviationFlyoverLimits => "UNDER_AVIATION_FLYOVER_LIMITS",
                 Self::BlockedArea => "BLOCKED_AREA",
+                Self::OutsideHomeRegion => "OUTSIDE_HOME_REGION",
             }
         }
         /// Creates an enum from field names used in the ProtoBuf definition.
@@ -7740,6 +9710,7 @@ pub mod dish_get_diagnostics_response {
                 "MOVING_TOO_FAST_FOR_POLICY" => Some(Self::MovingTooFastForPolicy),
                 "UNDER_AVIATION_FLYOVER_LIMITS" => Some(Self::UnderAviationFlyoverLimits),
                 "BLOCKED_AREA" => Some(Self::BlockedArea),
+                "OUTSIDE_HOME_REGION" => Some(Self::OutsideHomeRegion),
                 _ => None,
             }
         }
@@ -7873,6 +9844,40 @@ pub struct GetGoroutineStackTracesResponse {
     pub stack_traces: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetGnssMeasurementRequest {}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GetGnssMeasurementResponse {
+    #[prost(string, tag = "1")]
+    pub device_id: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "2")]
+    pub measurements: ::prost::alloc::vec::Vec<gnss::Measurement>,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ToggleModeRequest {
+    #[prost(uint32, tag = "1")]
+    pub mode_id: u32,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ToggleModeResponse {
+    #[prost(string, tag = "1")]
+    pub display_msg: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetToggleModeRequest {}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetToggleModeResponse {
+    #[prost(uint32, tag = "1")]
+    pub current_network: u32,
+    #[prost(uint32, tag = "2")]
+    pub allowed_network: u32,
+}
+#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum WifiClientSandboxAlert {
@@ -7915,10 +9920,11 @@ pub enum PositionSource {
     External = 3,
     Gps = 4,
     Starlink = 5,
-    GncGps = 6,
-    GncPnt = 7,
-    GncFused = 8,
-    GncRaw = 9,
+    GncFused = 6,
+    GncBadSat = 7,
+    GncGps = 8,
+    GncPnt = 9,
+    GncStatic = 10,
 }
 impl PositionSource {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -7933,10 +9939,11 @@ impl PositionSource {
             Self::External => "EXTERNAL",
             Self::Gps => "GPS",
             Self::Starlink => "STARLINK",
+            Self::GncFused => "GNC_FUSED",
+            Self::GncBadSat => "GNC_BAD_SAT",
             Self::GncGps => "GNC_GPS",
             Self::GncPnt => "GNC_PNT",
-            Self::GncFused => "GNC_FUSED",
-            Self::GncRaw => "GNC_RAW",
+            Self::GncStatic => "GNC_STATIC",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -7948,10 +9955,11 @@ impl PositionSource {
             "EXTERNAL" => Some(Self::External),
             "GPS" => Some(Self::Gps),
             "STARLINK" => Some(Self::Starlink),
+            "GNC_FUSED" => Some(Self::GncFused),
+            "GNC_BAD_SAT" => Some(Self::GncBadSat),
             "GNC_GPS" => Some(Self::GncGps),
             "GNC_PNT" => Some(Self::GncPnt),
-            "GNC_FUSED" => Some(Self::GncFused),
-            "GNC_RAW" => Some(Self::GncRaw),
+            "GNC_STATIC" => Some(Self::GncStatic),
             _ => None,
         }
     }
@@ -8180,11 +10188,25 @@ pub mod device_client {
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.SoftwareUpdateResponse")] impl :: prost_wkt :: MessageSerde for SoftwareUpdateResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "SoftwareUpdateResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.SoftwareUpdateResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.SoftwareUpdateResponse" , decoder : | buf : & [u8] | { let msg : SoftwareUpdateResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for SoftwareUpdateResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "SoftwareUpdateResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.SoftwareUpdateResponse" . to_string () } } } ;
 
-# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.RouterInfo")] impl :: prost_wkt :: MessageSerde for RouterInfo { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "RouterInfo" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.RouterInfo" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.RouterInfo" , decoder : | buf : & [u8] | { let msg : RouterInfo = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for RouterInfo { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "RouterInfo" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.RouterInfo" . to_string () } } } ;
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.EventLog")] impl :: prost_wkt :: MessageSerde for EventLog { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "EventLog" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.EventLog" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.EventLog" , decoder : | buf : & [u8] | { let msg : EventLog = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for EventLog { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "EventLog" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.EventLog" . to_string () } } } ;
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.UXEvent")] impl :: prost_wkt :: MessageSerde for UxEvent { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "UXEvent" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.UXEvent" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.UXEvent" , decoder : | buf : & [u8] | { let msg : UxEvent = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for UxEvent { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "UXEvent" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.UXEvent" . to_string () } } } ;
 
-# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.EventLog")] impl :: prost_wkt :: MessageSerde for EventLog { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "EventLog" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.EventLog" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.EventLog" , decoder : | buf : & [u8] | { let msg : EventLog = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for EventLog { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "EventLog" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.EventLog" . to_string () } } } ;
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.ClientReconnectingOftenMetadata")] impl :: prost_wkt :: MessageSerde for ClientReconnectingOftenMetadata { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "ClientReconnectingOftenMetadata" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.ClientReconnectingOftenMetadata" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.ClientReconnectingOftenMetadata" , decoder : | buf : & [u8] | { let msg : ClientReconnectingOftenMetadata = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for ClientReconnectingOftenMetadata { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "ClientReconnectingOftenMetadata" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.ClientReconnectingOftenMetadata" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.ClientExcessiveNetworkConnectionsMetadata")] impl :: prost_wkt :: MessageSerde for ClientExcessiveNetworkConnectionsMetadata { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "ClientExcessiveNetworkConnectionsMetadata" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.ClientExcessiveNetworkConnectionsMetadata" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.ClientExcessiveNetworkConnectionsMetadata" , decoder : | buf : & [u8] | { let msg : ClientExcessiveNetworkConnectionsMetadata = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for ClientExcessiveNetworkConnectionsMetadata { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "ClientExcessiveNetworkConnectionsMetadata" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.ClientExcessiveNetworkConnectionsMetadata" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.ClientSwitchingBandMetadata")] impl :: prost_wkt :: MessageSerde for ClientSwitchingBandMetadata { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "ClientSwitchingBandMetadata" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.ClientSwitchingBandMetadata" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.ClientSwitchingBandMetadata" , decoder : | buf : & [u8] | { let msg : ClientSwitchingBandMetadata = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for ClientSwitchingBandMetadata { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "ClientSwitchingBandMetadata" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.ClientSwitchingBandMetadata" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.ClientSwitchingUpstreamMacMetadata")] impl :: prost_wkt :: MessageSerde for ClientSwitchingUpstreamMacMetadata { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "ClientSwitchingUpstreamMacMetadata" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.ClientSwitchingUpstreamMacMetadata" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.ClientSwitchingUpstreamMacMetadata" , decoder : | buf : & [u8] | { let msg : ClientSwitchingUpstreamMacMetadata = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for ClientSwitchingUpstreamMacMetadata { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "ClientSwitchingUpstreamMacMetadata" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.ClientSwitchingUpstreamMacMetadata" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.MeshConnectionChangingMetadata")] impl :: prost_wkt :: MessageSerde for MeshConnectionChangingMetadata { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "MeshConnectionChangingMetadata" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.MeshConnectionChangingMetadata" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.MeshConnectionChangingMetadata" , decoder : | buf : & [u8] | { let msg : MeshConnectionChangingMetadata = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for MeshConnectionChangingMetadata { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "MeshConnectionChangingMetadata" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.MeshConnectionChangingMetadata" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.MeshBackhaulLowPhyMetadata")] impl :: prost_wkt :: MessageSerde for MeshBackhaulLowPhyMetadata { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "MeshBackhaulLowPhyMetadata" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.MeshBackhaulLowPhyMetadata" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.MeshBackhaulLowPhyMetadata" , decoder : | buf : & [u8] | { let msg : MeshBackhaulLowPhyMetadata = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for MeshBackhaulLowPhyMetadata { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "MeshBackhaulLowPhyMetadata" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.MeshBackhaulLowPhyMetadata" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.HighOverlappingBssStats")] impl :: prost_wkt :: MessageSerde for HighOverlappingBssStats { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "HighOverlappingBssStats" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.HighOverlappingBssStats" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.HighOverlappingBssStats" , decoder : | buf : & [u8] | { let msg : HighOverlappingBssStats = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for HighOverlappingBssStats { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "HighOverlappingBssStats" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.HighOverlappingBssStats" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.HighOverlappingBssMetadata")] impl :: prost_wkt :: MessageSerde for HighOverlappingBssMetadata { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "HighOverlappingBssMetadata" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.HighOverlappingBssMetadata" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.HighOverlappingBssMetadata" , decoder : | buf : & [u8] | { let msg : HighOverlappingBssMetadata = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for HighOverlappingBssMetadata { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "HighOverlappingBssMetadata" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.HighOverlappingBssMetadata" . to_string () } } } ;
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishConfig")] impl :: prost_wkt :: MessageSerde for DishConfig { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishConfig" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishConfig" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishConfig" , decoder : | buf : & [u8] | { let msg : DishConfig = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishConfig { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishConfig" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishConfig" . to_string () } } } ;
 
@@ -8198,6 +10220,18 @@ pub mod device_client {
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishStowResponse")] impl :: prost_wkt :: MessageSerde for DishStowResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishStowResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishStowResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishStowResponse" , decoder : | buf : & [u8] | { let msg : DishStowResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishStowResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishStowResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishStowResponse" . to_string () } } } ;
 
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishAviationTestRequest")] impl :: prost_wkt :: MessageSerde for DishAviationTestRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishAviationTestRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishAviationTestRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishAviationTestRequest" , decoder : | buf : & [u8] | { let msg : DishAviationTestRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishAviationTestRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishAviationTestRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishAviationTestRequest" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishAviationTestResponse")] impl :: prost_wkt :: MessageSerde for DishAviationTestResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishAviationTestResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishAviationTestResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishAviationTestResponse" , decoder : | buf : & [u8] | { let msg : DishAviationTestResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishAviationTestResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishAviationTestResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishAviationTestResponse" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.ZtlmQueryRequest")] impl :: prost_wkt :: MessageSerde for ZtlmQueryRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "ZtlmQueryRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.ZtlmQueryRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.ZtlmQueryRequest" , decoder : | buf : & [u8] | { let msg : ZtlmQueryRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for ZtlmQueryRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "ZtlmQueryRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.ZtlmQueryRequest" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.ZtlmQueryResponse")] impl :: prost_wkt :: MessageSerde for ZtlmQueryResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "ZtlmQueryResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.ZtlmQueryResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.ZtlmQueryResponse" , decoder : | buf : & [u8] | { let msg : ZtlmQueryResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for ZtlmQueryResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "ZtlmQueryResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.ZtlmQueryResponse" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.UserReportedIssueRequest")] impl :: prost_wkt :: MessageSerde for UserReportedIssueRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "UserReportedIssueRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.UserReportedIssueRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.UserReportedIssueRequest" , decoder : | buf : & [u8] | { let msg : UserReportedIssueRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for UserReportedIssueRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "UserReportedIssueRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.UserReportedIssueRequest" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.UserReportedIssueResponse")] impl :: prost_wkt :: MessageSerde for UserReportedIssueResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "UserReportedIssueResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.UserReportedIssueResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.UserReportedIssueResponse" , decoder : | buf : & [u8] | { let msg : UserReportedIssueResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for UserReportedIssueResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "UserReportedIssueResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.UserReportedIssueResponse" . to_string () } } } ;
+
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishGetContextRequest")] impl :: prost_wkt :: MessageSerde for DishGetContextRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishGetContextRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishGetContextRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishGetContextRequest" , decoder : | buf : & [u8] | { let msg : DishGetContextRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishGetContextRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishGetContextRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishGetContextRequest" . to_string () } } } ;
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishGetContextResponse")] impl :: prost_wkt :: MessageSerde for DishGetContextResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishGetContextResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishGetContextResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishGetContextResponse" , decoder : | buf : & [u8] | { let msg : DishGetContextResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishGetContextResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishGetContextResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishGetContextResponse" . to_string () } } } ;
@@ -8205,6 +10239,8 @@ pub mod device_client {
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishOutage")] impl :: prost_wkt :: MessageSerde for DishOutage { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishOutage" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishOutage" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishOutage" , decoder : | buf : & [u8] | { let msg : DishOutage = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishOutage { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishOutage" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishOutage" . to_string () } } } ;
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishGetHistoryResponse")] impl :: prost_wkt :: MessageSerde for DishGetHistoryResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishGetHistoryResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishGetHistoryResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishGetHistoryResponse" , decoder : | buf : & [u8] | { let msg : DishGetHistoryResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishGetHistoryResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishGetHistoryResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishGetHistoryResponse" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.RouterInfo")] impl :: prost_wkt :: MessageSerde for RouterInfo { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "RouterInfo" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.RouterInfo" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.RouterInfo" , decoder : | buf : & [u8] | { let msg : RouterInfo = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for RouterInfo { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "RouterInfo" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.RouterInfo" . to_string () } } } ;
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishGetStatusResponse")] impl :: prost_wkt :: MessageSerde for DishGetStatusResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishGetStatusResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishGetStatusResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishGetStatusResponse" , decoder : | buf : & [u8] | { let msg : DishGetStatusResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishGetStatusResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishGetStatusResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishGetStatusResponse" . to_string () } } } ;
 
@@ -8228,6 +10264,12 @@ pub mod device_client {
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishApsStats")] impl :: prost_wkt :: MessageSerde for DishApsStats { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishApsStats" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishApsStats" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishApsStats" , decoder : | buf : & [u8] | { let msg : DishApsStats = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishApsStats { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishApsStats" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishApsStats" . to_string () } } } ;
 
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishBatteryStats")] impl :: prost_wkt :: MessageSerde for DishBatteryStats { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishBatteryStats" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishBatteryStats" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishBatteryStats" , decoder : | buf : & [u8] | { let msg : DishBatteryStats = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishBatteryStats { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishBatteryStats" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishBatteryStats" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.PowerSourceStats")] impl :: prost_wkt :: MessageSerde for PowerSourceStats { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "PowerSourceStats" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.PowerSourceStats" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.PowerSourceStats" , decoder : | buf : & [u8] | { let msg : PowerSourceStats = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for PowerSourceStats { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "PowerSourceStats" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.PowerSourceStats" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishUsbcStats")] impl :: prost_wkt :: MessageSerde for DishUsbcStats { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishUsbcStats" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishUsbcStats" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishUsbcStats" , decoder : | buf : & [u8] | { let msg : DishUsbcStats = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishUsbcStats { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishUsbcStats" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishUsbcStats" . to_string () } } } ;
+
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.InitializationDurationSeconds")] impl :: prost_wkt :: MessageSerde for InitializationDurationSeconds { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "InitializationDurationSeconds" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.InitializationDurationSeconds" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.InitializationDurationSeconds" , decoder : | buf : & [u8] | { let msg : InitializationDurationSeconds = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for InitializationDurationSeconds { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "InitializationDurationSeconds" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.InitializationDurationSeconds" . to_string () } } } ;
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishAuthenticateResponse")] impl :: prost_wkt :: MessageSerde for DishAuthenticateResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishAuthenticateResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishAuthenticateResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishAuthenticateResponse" , decoder : | buf : & [u8] | { let msg : DishAuthenticateResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishAuthenticateResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishAuthenticateResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishAuthenticateResponse" . to_string () } } } ;
@@ -8247,6 +10289,14 @@ pub mod device_client {
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishGetConfigRequest")] impl :: prost_wkt :: MessageSerde for DishGetConfigRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishGetConfigRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishGetConfigRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishGetConfigRequest" , decoder : | buf : & [u8] | { let msg : DishGetConfigRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishGetConfigRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishGetConfigRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishGetConfigRequest" . to_string () } } } ;
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishGetConfigResponse")] impl :: prost_wkt :: MessageSerde for DishGetConfigResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishGetConfigResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishGetConfigResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishGetConfigResponse" , decoder : | buf : & [u8] | { let msg : DishGetConfigResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishGetConfigResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishGetConfigResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishGetConfigResponse" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishSetAutoOffRequest")] impl :: prost_wkt :: MessageSerde for DishSetAutoOffRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishSetAutoOffRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishSetAutoOffRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishSetAutoOffRequest" , decoder : | buf : & [u8] | { let msg : DishSetAutoOffRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishSetAutoOffRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishSetAutoOffRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishSetAutoOffRequest" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishSetAutoOffResponse")] impl :: prost_wkt :: MessageSerde for DishSetAutoOffResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishSetAutoOffResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishSetAutoOffResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishSetAutoOffResponse" , decoder : | buf : & [u8] | { let msg : DishSetAutoOffResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishSetAutoOffResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishSetAutoOffResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishSetAutoOffResponse" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishInhibitRfRequest")] impl :: prost_wkt :: MessageSerde for DishInhibitRfRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishInhibitRfRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishInhibitRfRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishInhibitRfRequest" , decoder : | buf : & [u8] | { let msg : DishInhibitRfRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishInhibitRfRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishInhibitRfRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishInhibitRfRequest" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishInhibitRfResponse")] impl :: prost_wkt :: MessageSerde for DishInhibitRfResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishInhibitRfResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishInhibitRfResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishInhibitRfResponse" , decoder : | buf : & [u8] | { let msg : DishInhibitRfResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishInhibitRfResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishInhibitRfResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishInhibitRfResponse" . to_string () } } } ;
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishInhibitGpsRequest")] impl :: prost_wkt :: MessageSerde for DishInhibitGpsRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishInhibitGpsRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishInhibitGpsRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishInhibitGpsRequest" , decoder : | buf : & [u8] | { let msg : DishInhibitGpsRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishInhibitGpsRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishInhibitGpsRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishInhibitGpsRequest" . to_string () } } } ;
 
@@ -8274,9 +10324,21 @@ pub mod device_client {
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.ResetButtonResponse")] impl :: prost_wkt :: MessageSerde for ResetButtonResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "ResetButtonResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.ResetButtonResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.ResetButtonResponse" , decoder : | buf : & [u8] | { let msg : ResetButtonResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for ResetButtonResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "ResetButtonResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.ResetButtonResponse" . to_string () } } } ;
 
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishStartTestModeServerRequest")] impl :: prost_wkt :: MessageSerde for DishStartTestModeServerRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishStartTestModeServerRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishStartTestModeServerRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishStartTestModeServerRequest" , decoder : | buf : & [u8] | { let msg : DishStartTestModeServerRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishStartTestModeServerRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishStartTestModeServerRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishStartTestModeServerRequest" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishStartTestModeServerResponse")] impl :: prost_wkt :: MessageSerde for DishStartTestModeServerResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishStartTestModeServerResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishStartTestModeServerResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishStartTestModeServerResponse" , decoder : | buf : & [u8] | { let msg : DishStartTestModeServerResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishStartTestModeServerResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishStartTestModeServerResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishStartTestModeServerResponse" . to_string () } } } ;
+
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.PLCStats")] impl :: prost_wkt :: MessageSerde for PlcStats { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "PLCStats" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.PLCStats" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.PLCStats" , decoder : | buf : & [u8] | { let msg : PlcStats = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for PlcStats { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "PLCStats" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.PLCStats" . to_string () } } } ;
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.PLCPortStats")] impl :: prost_wkt :: MessageSerde for PlcPortStats { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "PLCPortStats" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.PLCPortStats" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.PLCPortStats" , decoder : | buf : & [u8] | { let msg : PlcPortStats = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for PlcPortStats { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "PLCPortStats" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.PLCPortStats" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishLedRequest")] impl :: prost_wkt :: MessageSerde for DishLedRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishLedRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishLedRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishLedRequest" , decoder : | buf : & [u8] | { let msg : DishLedRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishLedRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishLedRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishLedRequest" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishLedResponse")] impl :: prost_wkt :: MessageSerde for DishLedResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishLedResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishLedResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishLedResponse" , decoder : | buf : & [u8] | { let msg : DishLedResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishLedResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishLedResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishLedResponse" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishBatteryRequest")] impl :: prost_wkt :: MessageSerde for DishBatteryRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishBatteryRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishBatteryRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishBatteryRequest" , decoder : | buf : & [u8] | { let msg : DishBatteryRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishBatteryRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishBatteryRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishBatteryRequest" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.DishBatteryResponse")] impl :: prost_wkt :: MessageSerde for DishBatteryResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "DishBatteryResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.DishBatteryResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.DishBatteryResponse" , decoder : | buf : & [u8] | { let msg : DishBatteryResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for DishBatteryResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "DishBatteryResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.DishBatteryResponse" . to_string () } } } ;
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.TransceiverIFLoopbackTestRequest")] impl :: prost_wkt :: MessageSerde for TransceiverIfLoopbackTestRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "TransceiverIFLoopbackTestRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.TransceiverIFLoopbackTestRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.TransceiverIFLoopbackTestRequest" , decoder : | buf : & [u8] | { let msg : TransceiverIfLoopbackTestRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for TransceiverIfLoopbackTestRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "TransceiverIFLoopbackTestRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.TransceiverIFLoopbackTestRequest" . to_string () } } } ;
 
@@ -8291,6 +10353,8 @@ pub mod device_client {
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.TransceiverGetTelemetryRequest")] impl :: prost_wkt :: MessageSerde for TransceiverGetTelemetryRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "TransceiverGetTelemetryRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.TransceiverGetTelemetryRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.TransceiverGetTelemetryRequest" , decoder : | buf : & [u8] | { let msg : TransceiverGetTelemetryRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for TransceiverGetTelemetryRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "TransceiverGetTelemetryRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.TransceiverGetTelemetryRequest" . to_string () } } } ;
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.TransceiverGetTelemetryResponse")] impl :: prost_wkt :: MessageSerde for TransceiverGetTelemetryResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "TransceiverGetTelemetryResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.TransceiverGetTelemetryResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.TransceiverGetTelemetryResponse" , decoder : | buf : & [u8] | { let msg : TransceiverGetTelemetryResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for TransceiverGetTelemetryResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "TransceiverGetTelemetryResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.TransceiverGetTelemetryResponse" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.NeighborReportBasicServiceSet")] impl :: prost_wkt :: MessageSerde for NeighborReportBasicServiceSet { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "NeighborReportBasicServiceSet" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.NeighborReportBasicServiceSet" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.NeighborReportBasicServiceSet" , decoder : | buf : & [u8] | { let msg : NeighborReportBasicServiceSet = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for NeighborReportBasicServiceSet { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "NeighborReportBasicServiceSet" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.NeighborReportBasicServiceSet" . to_string () } } } ;
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.InflatedBasicServiceSet")] impl :: prost_wkt :: MessageSerde for InflatedBasicServiceSet { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "InflatedBasicServiceSet" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.InflatedBasicServiceSet" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.InflatedBasicServiceSet" , decoder : | buf : & [u8] | { let msg : InflatedBasicServiceSet = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for InflatedBasicServiceSet { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "InflatedBasicServiceSet" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.InflatedBasicServiceSet" . to_string () } } } ;
 
@@ -8316,6 +10380,10 @@ pub mod device_client {
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WifiConfig")] impl :: prost_wkt :: MessageSerde for WifiConfig { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WifiConfig" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WifiConfig" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WifiConfig" , decoder : | buf : & [u8] | { let msg : WifiConfig = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WifiConfig { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WifiConfig" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WifiConfig" . to_string () } } } ;
 
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WanNone")] impl :: prost_wkt :: MessageSerde for WanNone { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WanNone" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WanNone" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WanNone" , decoder : | buf : & [u8] | { let msg : WanNone = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WanNone { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WanNone" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WanNone" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WanStarlinkRouterPair")] impl :: prost_wkt :: MessageSerde for WanStarlinkRouterPair { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WanStarlinkRouterPair" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WanStarlinkRouterPair" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WanStarlinkRouterPair" , decoder : | buf : & [u8] | { let msg : WanStarlinkRouterPair = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WanStarlinkRouterPair { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WanStarlinkRouterPair" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WanStarlinkRouterPair" . to_string () } } } ;
+
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WeeklyBlockSchedule")] impl :: prost_wkt :: MessageSerde for WeeklyBlockSchedule { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WeeklyBlockSchedule" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WeeklyBlockSchedule" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WeeklyBlockSchedule" , decoder : | buf : & [u8] | { let msg : WeeklyBlockSchedule = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WeeklyBlockSchedule { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WeeklyBlockSchedule" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WeeklyBlockSchedule" . to_string () } } } ;
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.ClientConfig")] impl :: prost_wkt :: MessageSerde for ClientConfig { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "ClientConfig" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.ClientConfig" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.ClientConfig" , decoder : | buf : & [u8] | { let msg : ClientConfig = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for ClientConfig { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "ClientConfig" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.ClientConfig" . to_string () } } } ;
@@ -8334,11 +10402,19 @@ pub mod device_client {
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.AuthRadius")] impl :: prost_wkt :: MessageSerde for AuthRadius { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "AuthRadius" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.AuthRadius" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.AuthRadius" , decoder : | buf : & [u8] | { let msg : AuthRadius = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for AuthRadius { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "AuthRadius" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.AuthRadius" . to_string () } } } ;
 
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.AuthOnboardRadius")] impl :: prost_wkt :: MessageSerde for AuthOnboardRadius { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "AuthOnboardRadius" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.AuthOnboardRadius" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.AuthOnboardRadius" , decoder : | buf : & [u8] | { let msg : AuthOnboardRadius = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for AuthOnboardRadius { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "AuthOnboardRadius" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.AuthOnboardRadius" . to_string () } } } ;
+
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.NoTrafficControl")] impl :: prost_wkt :: MessageSerde for NoTrafficControl { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "NoTrafficControl" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.NoTrafficControl" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.NoTrafficControl" , decoder : | buf : & [u8] | { let msg : NoTrafficControl = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for NoTrafficControl { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "NoTrafficControl" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.NoTrafficControl" . to_string () } } } ;
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.AckSuppression")] impl :: prost_wkt :: MessageSerde for AckSuppression { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "AckSuppression" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.AckSuppression" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.AckSuppression" , decoder : | buf : & [u8] | { let msg : AckSuppression = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for AckSuppression { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "AckSuppression" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.AckSuppression" . to_string () } } } ;
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.CakeRateLimit")] impl :: prost_wkt :: MessageSerde for CakeRateLimit { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "CakeRateLimit" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.CakeRateLimit" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.CakeRateLimit" , decoder : | buf : & [u8] | { let msg : CakeRateLimit = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for CakeRateLimit { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "CakeRateLimit" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.CakeRateLimit" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.UsbDevice")] impl :: prost_wkt :: MessageSerde for UsbDevice { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "UsbDevice" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.UsbDevice" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.UsbDevice" , decoder : | buf : & [u8] | { let msg : UsbDevice = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for UsbDevice { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "UsbDevice" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.UsbDevice" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.CheckInRequest")] impl :: prost_wkt :: MessageSerde for CheckInRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "CheckInRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.CheckInRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.CheckInRequest" , decoder : | buf : & [u8] | { let msg : CheckInRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for CheckInRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "CheckInRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.CheckInRequest" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.CheckInResponse")] impl :: prost_wkt :: MessageSerde for CheckInResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "CheckInResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.CheckInResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.CheckInResponse" , decoder : | buf : & [u8] | { let msg : CheckInResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for CheckInResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "CheckInResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.CheckInResponse" . to_string () } } } ;
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WifiClients")] impl :: prost_wkt :: MessageSerde for WifiClients { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WifiClients" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WifiClients" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WifiClients" , decoder : | buf : & [u8] | { let msg : WifiClients = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WifiClients { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WifiClients" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WifiClients" . to_string () } } } ;
 
@@ -8486,6 +10562,40 @@ pub mod device_client {
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WifiUpdateResponse")] impl :: prost_wkt :: MessageSerde for WifiUpdateResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WifiUpdateResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WifiUpdateResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WifiUpdateResponse" , decoder : | buf : & [u8] | { let msg : WifiUpdateResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WifiUpdateResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WifiUpdateResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WifiUpdateResponse" . to_string () } } } ;
 
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WifiRunDebugNetsysRequest")] impl :: prost_wkt :: MessageSerde for WifiRunDebugNetsysRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WifiRunDebugNetsysRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WifiRunDebugNetsysRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WifiRunDebugNetsysRequest" , decoder : | buf : & [u8] | { let msg : WifiRunDebugNetsysRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WifiRunDebugNetsysRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WifiRunDebugNetsysRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WifiRunDebugNetsysRequest" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WifiRunDebugNetsysResponse")] impl :: prost_wkt :: MessageSerde for WifiRunDebugNetsysResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WifiRunDebugNetsysResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WifiRunDebugNetsysResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WifiRunDebugNetsysResponse" , decoder : | buf : & [u8] | { let msg : WifiRunDebugNetsysResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WifiRunDebugNetsysResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WifiRunDebugNetsysResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WifiRunDebugNetsysResponse" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WifiResetEthPhyRequest")] impl :: prost_wkt :: MessageSerde for WifiResetEthPhyRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WifiResetEthPhyRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WifiResetEthPhyRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WifiResetEthPhyRequest" , decoder : | buf : & [u8] | { let msg : WifiResetEthPhyRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WifiResetEthPhyRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WifiResetEthPhyRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WifiResetEthPhyRequest" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WifiResetEthPhyResponse")] impl :: prost_wkt :: MessageSerde for WifiResetEthPhyResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WifiResetEthPhyResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WifiResetEthPhyResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WifiResetEthPhyResponse" , decoder : | buf : & [u8] | { let msg : WifiResetEthPhyResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WifiResetEthPhyResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WifiResetEthPhyResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WifiResetEthPhyResponse" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WifiFlushHardwareNatRequest")] impl :: prost_wkt :: MessageSerde for WifiFlushHardwareNatRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WifiFlushHardwareNatRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WifiFlushHardwareNatRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WifiFlushHardwareNatRequest" , decoder : | buf : & [u8] | { let msg : WifiFlushHardwareNatRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WifiFlushHardwareNatRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WifiFlushHardwareNatRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WifiFlushHardwareNatRequest" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WifiFlushHardwareNatResponse")] impl :: prost_wkt :: MessageSerde for WifiFlushHardwareNatResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WifiFlushHardwareNatResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WifiFlushHardwareNatResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WifiFlushHardwareNatResponse" , decoder : | buf : & [u8] | { let msg : WifiFlushHardwareNatResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WifiFlushHardwareNatResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WifiFlushHardwareNatResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WifiFlushHardwareNatResponse" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WifiStartTracerouteRequest")] impl :: prost_wkt :: MessageSerde for WifiStartTracerouteRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WifiStartTracerouteRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WifiStartTracerouteRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WifiStartTracerouteRequest" , decoder : | buf : & [u8] | { let msg : WifiStartTracerouteRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WifiStartTracerouteRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WifiStartTracerouteRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WifiStartTracerouteRequest" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WifiGetTracerouteStatusRequest")] impl :: prost_wkt :: MessageSerde for WifiGetTracerouteStatusRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WifiGetTracerouteStatusRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WifiGetTracerouteStatusRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WifiGetTracerouteStatusRequest" , decoder : | buf : & [u8] | { let msg : WifiGetTracerouteStatusRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WifiGetTracerouteStatusRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WifiGetTracerouteStatusRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WifiGetTracerouteStatusRequest" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WifiGetTracerouteStatusResponse")] impl :: prost_wkt :: MessageSerde for WifiGetTracerouteStatusResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WifiGetTracerouteStatusResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WifiGetTracerouteStatusResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WifiGetTracerouteStatusResponse" , decoder : | buf : & [u8] | { let msg : WifiGetTracerouteStatusResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WifiGetTracerouteStatusResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WifiGetTracerouteStatusResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WifiGetTracerouteStatusResponse" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WifiTracerouteHop")] impl :: prost_wkt :: MessageSerde for WifiTracerouteHop { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WifiTracerouteHop" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WifiTracerouteHop" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WifiTracerouteHop" , decoder : | buf : & [u8] | { let msg : WifiTracerouteHop = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WifiTracerouteHop { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WifiTracerouteHop" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WifiTracerouteHop" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WifiTracerouteStatus")] impl :: prost_wkt :: MessageSerde for WifiTracerouteStatus { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WifiTracerouteStatus" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WifiTracerouteStatus" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WifiTracerouteStatus" , decoder : | buf : & [u8] | { let msg : WifiTracerouteStatus = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WifiTracerouteStatus { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WifiTracerouteStatus" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WifiTracerouteStatus" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WifiDfsNopInfo")] impl :: prost_wkt :: MessageSerde for WifiDfsNopInfo { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WifiDfsNopInfo" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WifiDfsNopInfo" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WifiDfsNopInfo" , decoder : | buf : & [u8] | { let msg : WifiDfsNopInfo = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WifiDfsNopInfo { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WifiDfsNopInfo" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WifiDfsNopInfo" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WifiDfsCacInfo")] impl :: prost_wkt :: MessageSerde for WifiDfsCacInfo { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WifiDfsCacInfo" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WifiDfsCacInfo" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WifiDfsCacInfo" , decoder : | buf : & [u8] | { let msg : WifiDfsCacInfo = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WifiDfsCacInfo { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WifiDfsCacInfo" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WifiDfsCacInfo" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WifiChannelLists")] impl :: prost_wkt :: MessageSerde for WifiChannelLists { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WifiChannelLists" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WifiChannelLists" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WifiChannelLists" , decoder : | buf : & [u8] | { let msg : WifiChannelLists = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WifiChannelLists { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WifiChannelLists" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WifiChannelLists" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WifiRadioChannels")] impl :: prost_wkt :: MessageSerde for WifiRadioChannels { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WifiRadioChannels" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WifiRadioChannels" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WifiRadioChannels" , decoder : | buf : & [u8] | { let msg : WifiRadioChannels = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WifiRadioChannels { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WifiRadioChannels" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WifiRadioChannels" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WifiGetChannelsRequest")] impl :: prost_wkt :: MessageSerde for WifiGetChannelsRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WifiGetChannelsRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WifiGetChannelsRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WifiGetChannelsRequest" , decoder : | buf : & [u8] | { let msg : WifiGetChannelsRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WifiGetChannelsRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WifiGetChannelsRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WifiGetChannelsRequest" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WifiGetChannelsResponse")] impl :: prost_wkt :: MessageSerde for WifiGetChannelsResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WifiGetChannelsResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WifiGetChannelsResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WifiGetChannelsResponse" , decoder : | buf : & [u8] | { let msg : WifiGetChannelsResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WifiGetChannelsResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WifiGetChannelsResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WifiGetChannelsResponse" . to_string () } } } ;
+
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.ToDevice")] impl :: prost_wkt :: MessageSerde for ToDevice { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "ToDevice" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.ToDevice" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.ToDevice" , decoder : | buf : & [u8] | { let msg : ToDevice = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for ToDevice { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "ToDevice" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.ToDevice" . to_string () } } } ;
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.FromDevice")] impl :: prost_wkt :: MessageSerde for FromDevice { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "FromDevice" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.FromDevice" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.FromDevice" , decoder : | buf : & [u8] | { let msg : FromDevice = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for FromDevice { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "FromDevice" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.FromDevice" . to_string () } } } ;
@@ -8505,6 +10615,8 @@ pub mod device_client {
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WifiClientSandboxRequest")] impl :: prost_wkt :: MessageSerde for WifiClientSandboxRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WifiClientSandboxRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WifiClientSandboxRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WifiClientSandboxRequest" , decoder : | buf : & [u8] | { let msg : WifiClientSandboxRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WifiClientSandboxRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WifiClientSandboxRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WifiClientSandboxRequest" . to_string () } } } ;
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WifiClientSandboxResponse")] impl :: prost_wkt :: MessageSerde for WifiClientSandboxResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WifiClientSandboxResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WifiClientSandboxResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WifiClientSandboxResponse" , decoder : | buf : & [u8] | { let msg : WifiClientSandboxResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WifiClientSandboxResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WifiClientSandboxResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WifiClientSandboxResponse" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WifiWriteCalibrationRequest")] impl :: prost_wkt :: MessageSerde for WifiWriteCalibrationRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WifiWriteCalibrationRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WifiWriteCalibrationRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WifiWriteCalibrationRequest" , decoder : | buf : & [u8] | { let msg : WifiWriteCalibrationRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WifiWriteCalibrationRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WifiWriteCalibrationRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WifiWriteCalibrationRequest" . to_string () } } } ;
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.WifiClientSandboxStatus")] impl :: prost_wkt :: MessageSerde for WifiClientSandboxStatus { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "WifiClientSandboxStatus" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.WifiClientSandboxStatus" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.WifiClientSandboxStatus" , decoder : | buf : & [u8] | { let msg : WifiClientSandboxStatus = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for WifiClientSandboxStatus { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "WifiClientSandboxStatus" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.WifiClientSandboxStatus" . to_string () } } } ;
 
@@ -8576,10 +10688,6 @@ pub mod device_client {
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.UpdateResponse")] impl :: prost_wkt :: MessageSerde for UpdateResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "UpdateResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.UpdateResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.UpdateResponse" , decoder : | buf : & [u8] | { let msg : UpdateResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for UpdateResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "UpdateResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.UpdateResponse" . to_string () } } } ;
 
-# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.RestartControlRequest")] impl :: prost_wkt :: MessageSerde for RestartControlRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "RestartControlRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.RestartControlRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.RestartControlRequest" , decoder : | buf : & [u8] | { let msg : RestartControlRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for RestartControlRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "RestartControlRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.RestartControlRequest" . to_string () } } } ;
-
-# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.RestartControlResponse")] impl :: prost_wkt :: MessageSerde for RestartControlResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "RestartControlResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.RestartControlResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.RestartControlResponse" , decoder : | buf : & [u8] | { let msg : RestartControlResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for RestartControlResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "RestartControlResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.RestartControlResponse" . to_string () } } } ;
-
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.GetNetworkInterfacesRequest")] impl :: prost_wkt :: MessageSerde for GetNetworkInterfacesRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "GetNetworkInterfacesRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.GetNetworkInterfacesRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.GetNetworkInterfacesRequest" , decoder : | buf : & [u8] | { let msg : GetNetworkInterfacesRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for GetNetworkInterfacesRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "GetNetworkInterfacesRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.GetNetworkInterfacesRequest" . to_string () } } } ;
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.GetNetworkInterfacesResponse")] impl :: prost_wkt :: MessageSerde for GetNetworkInterfacesResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "GetNetworkInterfacesResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.GetNetworkInterfacesResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.GetNetworkInterfacesResponse" , decoder : | buf : & [u8] | { let msg : GetNetworkInterfacesResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for GetNetworkInterfacesResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "GetNetworkInterfacesResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.GetNetworkInterfacesResponse" . to_string () } } } ;
@@ -8643,3 +10751,15 @@ pub mod device_client {
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.GetGoroutineStackTracesRequest")] impl :: prost_wkt :: MessageSerde for GetGoroutineStackTracesRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "GetGoroutineStackTracesRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.GetGoroutineStackTracesRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.GetGoroutineStackTracesRequest" , decoder : | buf : & [u8] | { let msg : GetGoroutineStackTracesRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for GetGoroutineStackTracesRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "GetGoroutineStackTracesRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.GetGoroutineStackTracesRequest" . to_string () } } } ;
 
 # [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.GetGoroutineStackTracesResponse")] impl :: prost_wkt :: MessageSerde for GetGoroutineStackTracesResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "GetGoroutineStackTracesResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.GetGoroutineStackTracesResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.GetGoroutineStackTracesResponse" , decoder : | buf : & [u8] | { let msg : GetGoroutineStackTracesResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for GetGoroutineStackTracesResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "GetGoroutineStackTracesResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.GetGoroutineStackTracesResponse" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.GetGnssMeasurementRequest")] impl :: prost_wkt :: MessageSerde for GetGnssMeasurementRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "GetGnssMeasurementRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.GetGnssMeasurementRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.GetGnssMeasurementRequest" , decoder : | buf : & [u8] | { let msg : GetGnssMeasurementRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for GetGnssMeasurementRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "GetGnssMeasurementRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.GetGnssMeasurementRequest" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.GetGnssMeasurementResponse")] impl :: prost_wkt :: MessageSerde for GetGnssMeasurementResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "GetGnssMeasurementResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.GetGnssMeasurementResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.GetGnssMeasurementResponse" , decoder : | buf : & [u8] | { let msg : GetGnssMeasurementResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for GetGnssMeasurementResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "GetGnssMeasurementResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.GetGnssMeasurementResponse" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.ToggleModeRequest")] impl :: prost_wkt :: MessageSerde for ToggleModeRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "ToggleModeRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.ToggleModeRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.ToggleModeRequest" , decoder : | buf : & [u8] | { let msg : ToggleModeRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for ToggleModeRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "ToggleModeRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.ToggleModeRequest" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.ToggleModeResponse")] impl :: prost_wkt :: MessageSerde for ToggleModeResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "ToggleModeResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.ToggleModeResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.ToggleModeResponse" , decoder : | buf : & [u8] | { let msg : ToggleModeResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for ToggleModeResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "ToggleModeResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.ToggleModeResponse" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.GetToggleModeRequest")] impl :: prost_wkt :: MessageSerde for GetToggleModeRequest { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "GetToggleModeRequest" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.GetToggleModeRequest" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.GetToggleModeRequest" , decoder : | buf : & [u8] | { let msg : GetToggleModeRequest = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for GetToggleModeRequest { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "GetToggleModeRequest" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.GetToggleModeRequest" . to_string () } } } ;
+
+# [allow (dead_code)] const _ : () = { use :: prost_wkt :: typetag ; # [typetag :: serde (name = "type.googleapis.com/SpaceX.API.Device.GetToggleModeResponse")] impl :: prost_wkt :: MessageSerde for GetToggleModeResponse { fn package_name (& self) -> & 'static str { "SpaceX.API.Device" } fn message_name (& self) -> & 'static str { "GetToggleModeResponse" } fn type_url (& self) -> & 'static str { "type.googleapis.com/SpaceX.API.Device.GetToggleModeResponse" } fn new_instance (& self , data : Vec < u8 >) -> :: std :: result :: Result < Box < dyn :: prost_wkt :: MessageSerde > , :: prost :: DecodeError > { let mut target = Self :: default () ; :: prost :: Message :: merge (& mut target , data . as_slice ()) ? ; let erased : :: std :: boxed :: Box < dyn :: prost_wkt :: MessageSerde > = :: std :: boxed :: Box :: new (target) ; Ok (erased) } fn try_encoded (& self) -> :: std :: result :: Result < :: std :: vec :: Vec < u8 > , :: prost :: EncodeError > { let mut buf = :: std :: vec :: Vec :: with_capacity (:: prost :: Message :: encoded_len (self)) ; :: prost :: Message :: encode (self , & mut buf) ? ; Ok (buf) } } :: prost_wkt :: inventory :: submit ! { :: prost_wkt :: MessageSerdeDecoderEntry { type_url : "type.googleapis.com/SpaceX.API.Device.GetToggleModeResponse" , decoder : | buf : & [u8] | { let msg : GetToggleModeResponse = :: prost :: Message :: decode (buf) ? ; Ok (:: std :: boxed :: Box :: new (msg)) } } } impl :: prost :: Name for GetToggleModeResponse { const PACKAGE : & 'static str = "SpaceX.API.Device" ; const NAME : & 'static str = "GetToggleModeResponse" ; fn type_url () -> String { "type.googleapis.com/SpaceX.API.Device.GetToggleModeResponse" . to_string () } } } ;

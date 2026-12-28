@@ -17,6 +17,8 @@ pub enum UtDisablementCode {
     UnsupportedVersion = 13,
     MovingTooFastForPolicy = 14,
     UnderAviationFlyoverLimits = 15,
+    BlockedArea = 16,
+    OutsideHomeRegion = 17,
 }
 impl UtDisablementCode {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -39,6 +41,8 @@ impl UtDisablementCode {
             Self::UnsupportedVersion => "UNSUPPORTED_VERSION",
             Self::MovingTooFastForPolicy => "MOVING_TOO_FAST_FOR_POLICY",
             Self::UnderAviationFlyoverLimits => "UNDER_AVIATION_FLYOVER_LIMITS",
+            Self::BlockedArea => "BLOCKED_AREA",
+            Self::OutsideHomeRegion => "OUTSIDE_HOME_REGION",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -58,6 +62,8 @@ impl UtDisablementCode {
             "UNSUPPORTED_VERSION" => Some(Self::UnsupportedVersion),
             "MOVING_TOO_FAST_FOR_POLICY" => Some(Self::MovingTooFastForPolicy),
             "UNDER_AVIATION_FLYOVER_LIMITS" => Some(Self::UnderAviationFlyoverLimits),
+            "BLOCKED_AREA" => Some(Self::BlockedArea),
+            "OUTSIDE_HOME_REGION" => Some(Self::OutsideHomeRegion),
             _ => None,
         }
     }

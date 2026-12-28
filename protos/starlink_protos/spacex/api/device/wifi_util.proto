@@ -4,6 +4,30 @@ package SpaceX.API.Device;
 
 option go_package = "spacex.com/api/device";
 
+message NeighborReportBasicServiceSet {
+  string bssid = 1;
+
+  uint32 bssid_information = 5;
+
+  uint32 regulatory_class = 6;
+
+  uint32 channel_number = 7;
+
+  uint32 phy_type = 8;
+
+  string ssid = 2;
+
+  string iface_name = 3;
+
+  string mac_lan = 9;
+
+  IfaceType iface_type = 10;
+
+  string domain = 11;
+
+  string self_neighbor_report_element = 4 [deprecated = true];
+}
+
 message InflatedBasicServiceSet {
   string bssid = 1;
 
@@ -244,4 +268,16 @@ enum WifiSetupRequirementState {
   REQUIRED_PAUSED = 2;
 
   REQUIRED_COMPLETE = 3;
+}
+
+enum CalibrationPartitionsState {
+  CALIBRATION_PARTITIONS_STATE_UNSPECIFIED = 0;
+
+  CALIBRATION_PARTITIONS_STATE_ABSENT_BOTH_SIDES = 1;
+
+  CALIBRATION_PARTITIONS_STATE_CONTENTS_EQUAL = 2;
+
+  CALIBRATION_PARTITIONS_STATE_CONTENTS_NOT_EQUAL = 3;
+
+  CALIBRATION_PARTITIONS_STATE_COMPARISON_FAILED = 4;
 }

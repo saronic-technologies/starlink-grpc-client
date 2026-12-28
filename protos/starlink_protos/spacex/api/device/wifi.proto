@@ -16,6 +16,44 @@ import "spacex/api/satellites/network/ut_disablement_codes.proto";
 
 option go_package = "spacex.com/api/device";
 
+message UsbDevice {
+  uint32 bus = 1;
+
+  uint32 parent = 2;
+
+  uint32 port = 3;
+
+  uint32 dev_num = 4;
+
+  uint32 speed = 5;
+
+  string vendor = 6;
+
+  string prod_id = 7;
+
+  string rev = 8;
+
+  string manufacturer = 9;
+
+  string product = 10;
+
+  string serial = 11;
+
+  string max_power = 12;
+
+  bool active = 13;
+}
+
+message CheckInRequest {
+  bytes macsec_key = 1;
+}
+
+message CheckInResponse {
+  bytes macsec_key = 1;
+
+  uint32 vlan_id = 2;
+}
+
 message WifiClients {
   repeated WifiClient clients = 1;
 }
@@ -64,6 +102,10 @@ message WifiMeshStatus {
   string backhaul_bssid = 8;
 
   uint32 backhaul_est_preference = 9;
+
+  repeated UXEvent events = 1;
+
+  repeated NeighborReportBasicServiceSet self_neighbor_report_bss_list = 10;
 }
 
 message MeshSpeedtestRequest {
@@ -103,6 +145,10 @@ message WifiGlobalMeshStatus {
   string software_version = 2;
 
   repeated InflatedBasicServiceSet bss_list = 3;
+
+  uint32 hops_from_controller = 4;
+
+  repeated NeighborReportBasicServiceSet neighbor_report_bss_list = 5;
 }
 
 message BackhaulRequest {
@@ -158,6 +204,12 @@ message WifiBtmRequest {
     string bssid = 1;
 
     uint32 channel = 2;
+
+    uint32 bssid_information = 3;
+
+    uint32 regulatory_class = 4;
+
+    uint32 phy_type = 5;
   }
 }
 
@@ -172,12 +224,20 @@ message WifiSelfTest {
 
   TestResult bl2_prod = 5;
 
+  AntiRollback antirollback = 6;
+
   message TestResult {
     string name = 1;
 
     bool success = 2;
 
     string failure_reason = 3;
+  }
+
+  message AntiRollback {
+    int32 active_antirollback = 1;
+
+    int32 inactive_antirollback = 2;
   }
 }
 
@@ -281,6 +341,8 @@ message WifiGetHistoryResponse {
 
   map<string, DnsResolverHistory> dns_resolver_drop_rate = 1009;
 
+  EventLog event_log = 1010;
+
   message DnsResolverHistory {
     repeated float drop_rate_last_15s = 2;
   }
@@ -291,9 +353,13 @@ message WifiNewClientConnectedEvent {
 }
 
 message WifiClient {
-  reserved 50, 51;
+  reserved 27, 28, 29, 50, 51;
 
-  reserved "authorized", "sandbox_client_id";
+  reserved "steer_req_success_last_1h", "steer_req_fail_last_1h", "steer_req_fail_and_dissoc_last_1h", "authorized", "sandbox_client_id";
+
+  repeated Link links = 70;
+
+  bool using_mlo = 71;
 
   string name = 1;
 
@@ -339,7 +405,9 @@ message WifiClient {
 
   float snr = 10;
 
-  int32 psmode = 11;
+  int32 psmode = 11 [deprecated = true];
+
+  int32 power_save_mode = 63;
 
   string upstream_mac_address = 13;
 
@@ -360,12 +428,6 @@ message WifiClient {
   uint32 btm_requests_success = 21;
 
   uint32 steer_state = 30;
-
-  uint32 steer_req_success_last_1h = 27;
-
-  uint32 steer_req_fail_last_1h = 28;
-
-  uint32 steer_req_fail_and_dissoc_last_1h = 29;
 
   bool dot11v_support = 23;
 
@@ -389,9 +451,23 @@ message WifiClient {
 
   string captive_client_id = 53;
 
+  CaptiveState captive_state = 56;
+
+  SandboxState sandbox_state = 57;
+
   FqcodelInfo fqcodel_info = 44;
 
   Alerts alerts = 52;
+
+  uint32 upload_mb = 54;
+
+  uint32 download_mb = 55;
+
+  bool active = 58;
+
+  uint32 power_save_mode_count = 59;
+
+  uint64 power_save_mode_duration_ms = 62;
 
   message RxStats {
     reserved 4;
@@ -414,6 +490,8 @@ message WifiClient {
 
     float throughput_mbps_last_1m_avg = 17;
 
+    float throughput_mbps_last_15s_avg = 18;
+
     uint32 mcs = 5;
 
     uint32 bandwidth = 6;
@@ -427,6 +505,22 @@ message WifiClient {
     uint32 sampled_packets_retried = 11;
 
     uint32 sampled_packets_dropped = 12;
+
+    uint32 wmm_voice_bytes = 20;
+
+    uint32 wmm_video_bytes = 21;
+
+    uint32 wmm_best_effort_bytes = 22;
+
+    uint32 wmm_background_bytes = 23;
+
+    uint32 wmm_voice_bytes_failed = 24;
+
+    uint32 wmm_video_bytes_failed = 25;
+
+    uint32 wmm_best_effort_bytes_failed = 26;
+
+    uint32 wmm_background_bytes_failed = 27;
   }
 
   message TxStats {
@@ -453,6 +547,30 @@ message WifiClient {
     uint32 guard_ns = 7;
 
     float airtime_fraction_last_1s = 9;
+
+    float throughput_mbps_last_15s_avg = 13;
+
+    uint32 wmm_voice_bytes = 20;
+
+    uint32 wmm_video_bytes = 21;
+
+    uint32 wmm_best_effort_bytes = 22;
+
+    uint32 wmm_background_bytes = 23;
+  }
+
+  message Link {
+    string link_address = 1;
+
+    Interface band = 2;
+
+    float signal_strength = 3;
+
+    RxStats rx_stats = 4;
+
+    TxStats tx_stats = 5;
+
+    float snr = 6;
   }
 
   message PingMetrics {
@@ -513,6 +631,60 @@ message WifiClient {
     REPEATER = 2;
 
     CONTROLLER = 3;
+  }
+
+  enum PhyMode {
+    PHY_MODE_CCK = 0;
+
+    PHY_MODE_OFDM = 1;
+
+    PHY_MODE_HTMIX = 2;
+
+    PHY_MODE_HTGREENFIELD = 3;
+
+    PHY_MODE_VHT = 4;
+
+    PHY_MODE_HE = 5;
+
+    PHY_MODE_HE_SU = 8;
+
+    PHY_MODE_HE_24G = 7;
+
+    PHY_MODE_HE_5G = 6;
+
+    PHY_MODE_HE_EXT_SU = 9;
+
+    PHY_MODE_HE_TRIG = 10;
+
+    PHY_MODE_HE_MU = 11;
+
+    PHY_MODE_EHT = 12;
+
+    PHY_MODE_UNKNOWN = 255;
+  }
+
+  enum CaptiveState {
+    CAPTIVE_STATE_NOT_CONFIGURED = 0;
+
+    CAPTIVE_STATE_UNKNOWN = 1;
+
+    CAPTIVE_STATE_CAPTIVE = 2;
+
+    CAPTIVE_STATE_NOT_CAPTIVE = 3;
+
+    CAPTIVE_STATE_PARTIALLY_CAPTIVE = 4;
+  }
+
+  enum SandboxState {
+    SANDBOX_STATE_NOT_CONFIGURED = 0;
+
+    SANDBOX_STATE_UNKNOWN = 1;
+
+    SANDBOX_STATE_SANDBOXED = 2;
+
+    SANDBOX_STATE_UNSANDBOXED = 3;
+
+    SANDBOX_STATE_PARTIALLY_SANDBOXED = 4;
   }
 }
 
@@ -585,6 +757,8 @@ message WifiAlerts {
   bool only_overflight_blocked = 23;
 
   bool offline_networks_disabled = 24;
+
+  bool wired_mesh_not_using_wan_iface = 25;
 }
 
 message WifiGetStatusResponse {
@@ -599,6 +773,8 @@ message WifiGetStatusResponse {
   string ipv4_wan_address = 1003;
 
   repeated string ipv6_wan_addresses = 1017;
+
+  uint32 hops_from_controller = 1034;
 
   float ping_drop_rate = 1004;
 
@@ -659,6 +835,16 @@ message WifiGetStatusResponse {
   WifiSetupRequirement setup_requirement = 1026;
 
   float secs_since_last_public_ipv4_change = 1030;
+
+  bool using_individualized_calibration = 1032;
+
+  CalibrationPartitionsState calibration_partitions_state = 1033;
+
+  bool no_wan_link = 1035;
+
+  string public_ipv4 = 1036;
+
+  repeated UsbDevice usb_devices = 1037;
 }
 
 message WifiAuthenticateRequest {
@@ -805,6 +991,10 @@ message RadioStats {
 }
 
 message starlink_routers_hourly_metrics_v2 {
+  reserved 1036, 1054;
+
+  reserved "config_foreflight_enabled", "foreflight_reload_count";
+
   google.protobuf.StringValue id = 1;
 
   google.protobuf.StringValue timestamp_date = 2;
@@ -814,6 +1004,8 @@ message starlink_routers_hourly_metrics_v2 {
   SpaceX.API.Telemetron.Public.Common.TimestampInfo timestamp = 10000;
 
   google.protobuf.UInt32Value sys_hw_gen = 4;
+
+  google.protobuf.UInt32Value sys_hw_index = 22;
 
   google.protobuf.StringValue sys_sw = 5;
 
@@ -845,6 +1037,12 @@ message starlink_routers_hourly_metrics_v2 {
 
   google.protobuf.UInt32Value sys_board_rev = 19;
 
+  google.protobuf.UInt32Value sys_calibration_state = 20;
+
+  google.protobuf.UInt32Value sys_calibration_partitions_state = 21;
+
+  google.protobuf.Int32Value sys_nand_spare_blocks_used = 23;
+
   google.protobuf.UInt32Value radios_2ghz_channel = 100;
 
   google.protobuf.FloatValue radios_2ghz_antenna1_rssi = 101;
@@ -864,6 +1062,8 @@ message starlink_routers_hourly_metrics_v2 {
   google.protobuf.FloatValue radios_2ghz_antenna4_tssi = 160;
 
   google.protobuf.UInt32Value radios_2ghz_iface_count = 104;
+
+  google.protobuf.UInt32Value radios_2ghz_mlo_iface_count = 169;
 
   google.protobuf.FloatValue radios_2ghz_chan_busy_fraction = 105;
 
@@ -893,6 +1093,14 @@ message starlink_routers_hourly_metrics_v2 {
 
   google.protobuf.FloatValue radios_2ghz_tx_airtime_fraction = 118;
 
+  google.protobuf.UInt64Value radios_2ghz_multi_user_beamformer = 220;
+
+  google.protobuf.UInt64Value radios_2ghz_multi_user_mpdu = 221;
+
+  google.protobuf.UInt64Value radios_2ghz_multi_user_mpdu_successes = 222;
+
+  google.protobuf.UInt32Value radios_2ghz_preamble_puncturing_bitmap = 226;
+
   google.protobuf.UInt32Value radios_5ghz_channel = 119;
 
   google.protobuf.FloatValue radios_5ghz_antenna1_rssi = 120;
@@ -912,6 +1120,8 @@ message starlink_routers_hourly_metrics_v2 {
   google.protobuf.FloatValue radios_5ghz_antenna4_tssi = 164;
 
   google.protobuf.UInt32Value radios_5ghz_iface_count = 123;
+
+  google.protobuf.UInt32Value radios_5ghz_mlo_iface_count = 179;
 
   google.protobuf.FloatValue radios_5ghz_chan_busy_fraction = 124;
 
@@ -940,6 +1150,14 @@ message starlink_routers_hourly_metrics_v2 {
   google.protobuf.FloatValue radios_5ghz_tx_packet_error_rate = 136;
 
   google.protobuf.FloatValue radios_5ghz_tx_airtime_fraction = 137;
+
+  google.protobuf.UInt64Value radios_5ghz_multi_user_beamformer = 223;
+
+  google.protobuf.UInt64Value radios_5ghz_multi_user_mpdu = 224;
+
+  google.protobuf.UInt64Value radios_5ghz_multi_user_mpdu_successes = 225;
+
+  google.protobuf.UInt32Value radios_5ghz_preamble_puncturing_bitmap = 227;
 
   google.protobuf.UInt32Value radios_5ghz_high_channel = 138;
 
@@ -1009,6 +1227,10 @@ message starlink_routers_hourly_metrics_v2 {
 
   google.protobuf.FloatValue board_temp = 210;
 
+  google.protobuf.FloatValue ambient_temp = 213;
+
+  google.protobuf.FloatValue cpu_temp = 214;
+
   google.protobuf.FloatValue poe_mcu_die_temp = 211;
 
   google.protobuf.FloatValue poe_percent_water_detect_avg = 212;
@@ -1055,6 +1277,10 @@ message starlink_routers_hourly_metrics_v2 {
 
   google.protobuf.Int64Value ifaces_wan_eth_tx_errors = 313;
 
+  google.protobuf.StringValue ifaces_wan_port = 321;
+
+  google.protobuf.UInt32Value usb_device_count = 330;
+
   google.protobuf.UInt32Value clients = 400;
 
   google.protobuf.UInt32Value clients_2ghz = 401;
@@ -1063,6 +1289,10 @@ message starlink_routers_hourly_metrics_v2 {
 
   google.protobuf.UInt32Value clients_5ghz_high = 413;
 
+  google.protobuf.UInt32Value clients_wireless = 436;
+
+  google.protobuf.UInt32Value clients_mlo = 437;
+
   google.protobuf.UInt32Value clients_eth = 403;
 
   google.protobuf.UInt32Value clients_5ghz_rx_bandwidth_20mhz = 429;
@@ -1070,6 +1300,8 @@ message starlink_routers_hourly_metrics_v2 {
   google.protobuf.UInt32Value clients_5ghz_rx_bandwidth_40mhz = 430;
 
   google.protobuf.UInt32Value clients_5ghz_rx_bandwidth_80mhz = 431;
+
+  google.protobuf.UInt32Value clients_5ghz_rx_bandwidth_160mhz = 435;
 
   google.protobuf.UInt32Value clients_repeater = 404;
 
@@ -1117,6 +1349,12 @@ message starlink_routers_hourly_metrics_v2 {
 
   google.protobuf.UInt32Value mesh_topology_change_count_1d = 428;
 
+  google.protobuf.UInt32Value mac_exports_successful = 432;
+
+  google.protobuf.UInt32Value mac_exports_server_connect_errors = 433;
+
+  google.protobuf.UInt32Value mac_exports_server_send_errors = 434;
+
   google.protobuf.FloatValue ping_seconds_since_last_1s_outage = 600;
 
   google.protobuf.FloatValue ping_seconds_since_last_2s_outage = 601;
@@ -1159,7 +1397,23 @@ message starlink_routers_hourly_metrics_v2 {
 
   google.protobuf.FloatValue client_speedtest_router_download_mbps = 700;
 
+  google.protobuf.UInt64Value client_speedtest_router_download_total_bytes_transferred = 713;
+
+  google.protobuf.UInt32Value client_speedtest_router_download_bytes_transferred_duration_s = 714;
+
+  google.protobuf.UInt64Value client_speedtest_router_download_target_ipv6_low = 715;
+
+  google.protobuf.UInt64Value client_speedtest_router_download_target_ipv6_high = 716;
+
   google.protobuf.FloatValue client_speedtest_router_upload_mbps = 701;
+
+  google.protobuf.UInt64Value client_speedtest_router_upload_total_bytes_transferred = 717;
+
+  google.protobuf.UInt32Value client_speedtest_router_upload_bytes_transferred_duration_s = 718;
+
+  google.protobuf.UInt64Value client_speedtest_router_upload_target_ipv6_low = 719;
+
+  google.protobuf.UInt64Value client_speedtest_router_upload_target_ipv6_high = 720;
 
   google.protobuf.FloatValue client_speedtest_router_rssi = 702;
 
@@ -1207,6 +1461,22 @@ message starlink_routers_hourly_metrics_v2 {
 
   google.protobuf.FloatValue speedtest_tcp_1_upload_mbps_max = 811;
 
+  google.protobuf.FloatValue speedtest_tcp_8_download_mean_tcp_connect_time = 812;
+
+  google.protobuf.FloatValue speedtest_tcp_8_upload_mean_tcp_connect_time = 813;
+
+  repeated string speedtest_tcp_8_download_cf_ray_headers = 814;
+
+  repeated string speedtest_tcp_8_upload_cf_ray_headers = 815;
+
+  google.protobuf.FloatValue speedtest_tcp_1_download_mean_tcp_connect_time = 816;
+
+  google.protobuf.FloatValue speedtest_tcp_1_upload_mean_tcp_connect_time = 817;
+
+  repeated string speedtest_tcp_1_download_cf_ray_headers = 818;
+
+  repeated string speedtest_tcp_1_upload_cf_ray_headers = 819;
+
   google.protobuf.UInt32Value dish_cell_id = 900;
 
   google.protobuf.BoolValue config_setup_complete = 1000;
@@ -1247,6 +1517,18 @@ message starlink_routers_hourly_metrics_v2 {
 
   google.protobuf.BoolValue config_https_content_hosting_enabled = 1031;
 
+  google.protobuf.BoolValue config_only_overflight_blocking_enabled = 1032;
+
+  google.protobuf.BoolValue config_offline_networks_disablement_enabled = 1033;
+
+  google.protobuf.BoolValue config_custom_dns_disabled = 1034;
+
+  google.protobuf.BoolValue config_outdoor_mode = 1037;
+
+  google.protobuf.BoolValue config_mdns_repeater_over_network_groups = 1038;
+
+  google.protobuf.UInt32Value config_multi_tenant_role = 1039;
+
   google.protobuf.BoolValue config_disable_2ghz = 1018;
 
   google.protobuf.BoolValue config_disable_5ghz = 1019;
@@ -1268,6 +1550,40 @@ message starlink_routers_hourly_metrics_v2 {
   google.protobuf.UInt32Value config_networks_client_isolation = 1026;
 
   google.protobuf.UInt32Value config_networks_bands_split = 1027;
+
+  google.protobuf.UInt32Value config_networks_user = 1035;
+
+  google.protobuf.UInt32Value config_networks_gdl90 = 1209;
+
+  google.protobuf.UInt32Value wifi_reload_count = 1040;
+
+  google.protobuf.UInt32Value radius_reload_count = 1041;
+
+  google.protobuf.UInt32Value openssh_reload_count = 1042;
+
+  google.protobuf.UInt32Value iptables_reload_count = 1043;
+
+  google.protobuf.UInt32Value ebtables_reload_count = 1044;
+
+  google.protobuf.UInt32Value traffic_control_reload_count = 1045;
+
+  google.protobuf.UInt32Value dhcp_reload_count = 1046;
+
+  google.protobuf.UInt32Value dhcpv6_reload_count = 1047;
+
+  google.protobuf.UInt32Value system_reload_count = 1048;
+
+  google.protobuf.UInt32Value dns_reload_count = 1049;
+
+  google.protobuf.UInt32Value https_reload_count = 1050;
+
+  google.protobuf.UInt32Value band_steering_reload_count = 1051;
+
+  google.protobuf.UInt32Value commit_count = 1052;
+
+  google.protobuf.UInt32Value network_reload_count = 1053;
+
+  google.protobuf.UInt32Value gdl90_reload_count = 1055;
 
   google.protobuf.Int64Value wan_traffic_control_cake_bytes = 1101;
 
@@ -1302,6 +1618,14 @@ message starlink_routers_hourly_metrics_v2 {
   google.protobuf.UInt32Value dns_forwards_dropped = 1205;
 
   google.protobuf.UInt32Value dns_forwards_with_backup = 1206;
+
+  google.protobuf.UInt32Value dns_forwards_truncated = 1207;
+
+  google.protobuf.UInt32Value dns_forwards_tcp_fallback = 1208;
+
+  google.protobuf.UInt32Value tenant_routers = 1300;
+
+  google.protobuf.BoolValue tenant_has_macsec = 1302;
 }
 
 message starlink_router_alerts {
@@ -1381,6 +1705,22 @@ message starlink_router_client_speedtests {
 
   google.protobuf.UInt32Value router_tcp_streams = 22;
 
+  google.protobuf.UInt64Value router_download_total_bytes_transferred = 40;
+
+  google.protobuf.UInt32Value router_download_bytes_transferred_duration_s = 41;
+
+  google.protobuf.UInt64Value router_download_target_ipv6_low = 42;
+
+  google.protobuf.UInt64Value router_download_target_ipv6_high = 43;
+
+  google.protobuf.UInt64Value router_upload_total_bytes_transferred = 44;
+
+  google.protobuf.UInt32Value router_upload_bytes_transferred_duration_s = 45;
+
+  google.protobuf.UInt64Value router_upload_target_ipv6_low = 46;
+
+  google.protobuf.UInt64Value router_upload_target_ipv6_high = 47;
+
   SpaceX.API.Telemetron.Public.Common.TimestampInfo wifi_download_start_time = 23;
 
   SpaceX.API.Telemetron.Public.Common.TimestampInfo wifi_upload_start_time = 24;
@@ -1402,6 +1742,8 @@ message StarlinkRouterClients {
   uint32 client_id = 3;
 
   string client_telem_index = 4;
+
+  google.protobuf.BoolValue using_mlo = 5;
 
   google.protobuf.StringValue router_hw = 119;
 
@@ -1443,6 +1785,114 @@ message StarlinkRouterClients {
 
   google.protobuf.UInt32Value rx_phy_mode = 114;
 
+  google.protobuf.UInt32Value tx_wmm_voice_bytes = 180;
+
+  google.protobuf.UInt32Value tx_wmm_video_bytes = 181;
+
+  google.protobuf.UInt32Value tx_wmm_best_effort_bytes = 182;
+
+  google.protobuf.UInt32Value tx_wmm_background_bytes = 183;
+
+  google.protobuf.UInt32Value rx_wmm_voice_bytes = 184;
+
+  google.protobuf.UInt32Value rx_wmm_video_bytes = 185;
+
+  google.protobuf.UInt32Value rx_wmm_best_effort_bytes = 186;
+
+  google.protobuf.UInt32Value rx_wmm_background_bytes = 187;
+
+  google.protobuf.UInt32Value rx_wmm_voice_bytes_failed = 188;
+
+  google.protobuf.UInt32Value rx_wmm_video_bytes_failed = 189;
+
+  google.protobuf.UInt32Value rx_wmm_best_effort_bytes_failed = 190;
+
+  google.protobuf.UInt32Value rx_wmm_background_bytes_failed = 191;
+
+  google.protobuf.UInt32Value link_2ghz_radio_channel = 160;
+
+  google.protobuf.FloatValue link_2ghz_rssi = 161;
+
+  google.protobuf.UInt32Value link_2ghz_rx_mcs = 162;
+
+  google.protobuf.UInt32Value link_2ghz_tx_mcs = 163;
+
+  google.protobuf.UInt32Value link_2ghz_rx_rate = 164;
+
+  google.protobuf.UInt32Value link_2ghz_tx_rate = 165;
+
+  google.protobuf.UInt32Value link_2ghz_rx_bandwidth = 166;
+
+  google.protobuf.UInt32Value link_2ghz_rx_spatial_streams = 167;
+
+  google.protobuf.UInt32Value link_2ghz_rx_phy_mode = 168;
+
+  google.protobuf.UInt32Value link_2ghz_tx_wmm_voice_bytes = 192;
+
+  google.protobuf.UInt32Value link_2ghz_tx_wmm_video_bytes = 193;
+
+  google.protobuf.UInt32Value link_2ghz_tx_wmm_best_effort_bytes = 194;
+
+  google.protobuf.UInt32Value link_2ghz_tx_wmm_background_bytes = 195;
+
+  google.protobuf.UInt32Value link_2ghz_rx_wmm_voice_bytes = 196;
+
+  google.protobuf.UInt32Value link_2ghz_rx_wmm_video_bytes = 197;
+
+  google.protobuf.UInt32Value link_2ghz_rx_wmm_best_effort_bytes = 198;
+
+  google.protobuf.UInt32Value link_2ghz_rx_wmm_background_bytes = 199;
+
+  google.protobuf.UInt32Value link_2ghz_rx_wmm_voice_bytes_failed = 200;
+
+  google.protobuf.UInt32Value link_2ghz_rx_wmm_video_bytes_failed = 201;
+
+  google.protobuf.UInt32Value link_2ghz_rx_wmm_best_effort_bytes_failed = 202;
+
+  google.protobuf.UInt32Value link_2ghz_rx_wmm_background_bytes_failed = 203;
+
+  google.protobuf.UInt32Value link_5ghz_radio_channel = 170;
+
+  google.protobuf.FloatValue link_5ghz_rssi = 171;
+
+  google.protobuf.UInt32Value link_5ghz_rx_mcs = 172;
+
+  google.protobuf.UInt32Value link_5ghz_tx_mcs = 173;
+
+  google.protobuf.UInt32Value link_5ghz_rx_rate = 174;
+
+  google.protobuf.UInt32Value link_5ghz_tx_rate = 175;
+
+  google.protobuf.UInt32Value link_5ghz_rx_bandwidth = 176;
+
+  google.protobuf.UInt32Value link_5ghz_rx_spatial_streams = 177;
+
+  google.protobuf.UInt32Value link_5ghz_rx_phy_mode = 178;
+
+  google.protobuf.UInt32Value link_5ghz_tx_wmm_voice_bytes = 204;
+
+  google.protobuf.UInt32Value link_5ghz_tx_wmm_video_bytes = 205;
+
+  google.protobuf.UInt32Value link_5ghz_tx_wmm_best_effort_bytes = 206;
+
+  google.protobuf.UInt32Value link_5ghz_tx_wmm_background_bytes = 207;
+
+  google.protobuf.UInt32Value link_5ghz_rx_wmm_voice_bytes = 208;
+
+  google.protobuf.UInt32Value link_5ghz_rx_wmm_video_bytes = 209;
+
+  google.protobuf.UInt32Value link_5ghz_rx_wmm_best_effort_bytes = 210;
+
+  google.protobuf.UInt32Value link_5ghz_rx_wmm_background_bytes = 211;
+
+  google.protobuf.UInt32Value link_5ghz_rx_wmm_voice_bytes_failed = 212;
+
+  google.protobuf.UInt32Value link_5ghz_rx_wmm_video_bytes_failed = 213;
+
+  google.protobuf.UInt32Value link_5ghz_rx_wmm_best_effort_bytes_failed = 214;
+
+  google.protobuf.UInt32Value link_5ghz_rx_wmm_background_bytes_failed = 215;
+
   google.protobuf.UInt32Value mesh_hops = 118;
 
   google.protobuf.FloatValue speedtest_upload_mbps = 124;
@@ -1460,6 +1910,12 @@ message StarlinkRouterClients {
   google.protobuf.FloatValue ping_latency_last_1h = 116;
 
   google.protobuf.StringValue steer_state = 117;
+
+  google.protobuf.FloatValue steer_success_rate = 216;
+
+  google.protobuf.FloatValue steer_fail_and_dissoc_rate = 217;
+
+  google.protobuf.FloatValue steer_fail_no_dissoc_rate = 218;
 
   google.protobuf.BoolValue blocked = 126;
 
@@ -1503,6 +1959,8 @@ message StarlinkRouterClients {
 }
 
 message StarlinkRouterClientTesterRun {
+  option deprecated = true;
+
   string client_tester_router_id = 1;
 
   SpaceX.API.Telemetron.Public.Common.TimestampInfo timestamp = 2;
@@ -1605,6 +2063,8 @@ message WifiGetFirewallResponse {
   string iptables = 1;
 
   string iptables_6 = 2;
+
+  string ipset = 3;
 }
 
 message WifiTogglePoeNegotiationRequest {
@@ -1972,6 +2432,150 @@ message WifiUpdateResponse {
   WifiSoftwareUpdateStats stats = 1;
 }
 
+message WifiRunDebugNetsysRequest {
+}
+
+message WifiRunDebugNetsysResponse {
+}
+
+message WifiResetEthPhyRequest {
+}
+
+message WifiResetEthPhyResponse {
+}
+
+message WifiFlushHardwareNatRequest {
+}
+
+message WifiFlushHardwareNatResponse {
+}
+
+message WifiStartTracerouteRequest {
+  string target = 1;
+
+  WifiTracerouteIpFamily ip_family = 2;
+}
+
+message WifiGetTracerouteStatusRequest {
+}
+
+message WifiGetTracerouteStatusResponse {
+  WifiTracerouteStatus status = 1;
+}
+
+message WifiTracerouteHop {
+  uint32 hop_number = 1;
+
+  string ip_address = 2;
+
+  string hostname = 3;
+
+  repeated float rtt_ms = 4;
+
+  bool timeout = 5;
+}
+
+message WifiTracerouteStatus {
+  WifiTracerouteState state = 1;
+
+  string target = 2;
+
+  string target_ip = 3;
+
+  repeated WifiTracerouteHop hops = 4;
+
+  float duration_s = 5;
+
+  WifiTracerouteIpFamily resolved_ip_family = 6;
+}
+
+message WifiDfsNopInfo {
+  uint32 remaining_seconds = 1;
+
+  uint32 total_seconds = 2;
+}
+
+message WifiDfsCacInfo {
+  uint32 remaining_seconds = 1;
+
+  uint32 total_seconds = 2;
+}
+
+message WifiChannelLists {
+  repeated uint32 all_regulatory = 1;
+
+  repeated uint32 dfs_required = 2;
+
+  repeated uint32 dfs_radar_detected = 3;
+
+  map<uint32, WifiDfsNopInfo> dfs_nop_info = 4;
+
+  repeated uint32 allowed_channel_list = 5;
+
+  google.protobuf.UInt32Value acs_selected = 6;
+
+  repeated uint32 manually_skipped = 7;
+
+  map<uint32, WifiDfsCacInfo> dfs_cac_info = 8;
+}
+
+message WifiRadioChannels {
+  string band = 1;
+
+  string country_code = 2;
+
+  string regulatory_domain = 3;
+
+  uint32 current_channel = 4;
+
+  string current_bandwidth = 5;
+
+  WifiChannelLists channels = 6;
+}
+
+message WifiGetChannelsRequest {
+}
+
+message WifiGetChannelsResponse {
+  WifiRadioChannels channels_2ghz = 1;
+
+  WifiRadioChannels channels_5ghz = 2;
+
+  WifiRadioChannels channels_5ghz_high = 3;
+}
+
+enum WifiTracerouteIpFamily {
+  WIFI_TRACEROUTE_IP_FAMILY_UNKNOWN = 0;
+
+  WIFI_TRACEROUTE_IP_FAMILY_IPV4 = 1;
+
+  WIFI_TRACEROUTE_IP_FAMILY_IPV6 = 2;
+}
+
+enum WifiTracerouteState {
+  WIFI_TRACEROUTE_STATE_IDLE = 0;
+
+  WIFI_TRACEROUTE_STATE_RUNNING = 1;
+
+  WIFI_TRACEROUTE_STATE_COMPLETED_TARGET_REACHED = 2;
+
+  WIFI_TRACEROUTE_STATE_COMPLETED_TARGET_NOT_REACHED = 3;
+
+  WIFI_TRACEROUTE_STATE_EXEC_FAILED = 4;
+
+  WIFI_TRACEROUTE_STATE_TIMED_OUT = 5;
+
+  WIFI_TRACEROUTE_STATE_OUTPUT_TOO_LARGE = 6;
+
+  WIFI_TRACEROUTE_STATE_INTERNAL_ERROR = 7;
+
+  WIFI_TRACEROUTE_STATE_INTERRUPTED = 8;
+}
+
 service Mesh {
   rpc MeshStream ( stream ToController ) returns ( stream FromController );
+}
+
+service TenantManager {
+  rpc CheckIn ( CheckInRequest ) returns ( CheckInResponse );
 }

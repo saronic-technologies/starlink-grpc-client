@@ -3,6 +3,9 @@ pub mod space_x {
     pub mod api {
         pub mod device {
             include!("space_x.api.device.rs");
+            pub mod gnss {
+                include!("space_x.api.device.gnss.rs");
+            }
             pub mod services {
                 pub mod unlock {
                     include!("space_x.api.device.services.unlock.rs");
