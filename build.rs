@@ -25,6 +25,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let mut prost_config = prost_build::Config::new();
         prost_config
             .type_attribute(".", "#[derive(serde::Serialize, serde::Deserialize, schemars::JsonSchema)]")
+            // Fields added by newer dish firmware are absent from older serialized messages.
+            .message_attribute(".", "#[serde(default)]")
             .extern_path(".google.protobuf.Timestamp", "::prost_wkt_types::Timestamp")
             .file_descriptor_set_path(&descriptor_file);
 
