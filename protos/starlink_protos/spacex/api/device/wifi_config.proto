@@ -34,6 +34,10 @@ message TlsConfig {
   string key = 1;
 
   string cert = 2;
+
+  string client_ca_cert = 3;
+
+  string server_ca_cert = 4 [deprecated = true];
 }
 
 message HttpServer {
@@ -59,9 +63,9 @@ message CaptivePortal {
 }
 
 message WifiConfig {
-  reserved 1, 2, 4, 5, 6, 8, 10, 11, 14, 15, 16, 17, 18, 21, 24, 25, 27, 28, 29, 32, 34, 35, 36, 37, 38, 40, 41, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1011, 1012, 1015, 1021, 1041, 1051, 1052, 1053, 1056, 1057, 1102, 1103, 1104, 1105, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008;
+  reserved 1, 2, 4, 5, 6, 8, 10, 11, 14, 15, 16, 17, 18, 21, 24, 25, 27, 28, 29, 32, 34, 35, 36, 37, 38, 40, 41, 55, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1011, 1012, 1015, 1021, 1041, 1051, 1052, 1053, 1056, 1057, 1068, 1102, 1103, 1104, 1105, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008;
 
-  reserved "apply_enable_remote_ssh", "apply_lan_ipv4", "apply_network_name", "apply_network_name_5ghz", "apply_network_password", "apply_wifi_security", "enable_remote_ssh", "lan_ipv4", "last_remote_ssh_access", "network_name", "network_name_5ghz", "network_password", "wifi_security", "local_landing_domain", "apply_local_landing_domain", "local_landing", "apply_local_landing";
+  reserved "apply_enable_remote_ssh", "apply_lan_ipv4", "apply_network_name", "apply_network_name_5ghz", "apply_network_password", "apply_wifi_security", "enable_remote_ssh", "lan_ipv4", "last_remote_ssh_access", "network_name", "network_name_5ghz", "network_password", "wifi_security", "local_landing_domain", "apply_local_landing_domain", "local_landing", "apply_local_landing", "use_public_services", "apply_use_public_services";
 
   string country_code = 3;
 
@@ -189,10 +193,6 @@ message WifiConfig {
 
   bool apply_vht_bandwidth_5ghz_high = 1072;
 
-  bool use_public_services = 55;
-
-  bool apply_use_public_services = 1068;
-
   bool disable_automated_speedtests = 56;
 
   bool apply_disable_automated_speedtests = 1069;
@@ -283,9 +283,9 @@ message WifiConfig {
 
   bool apply_debug_pings = 1106;
 
-  bool client_tester = 80;
+  bool client_tester = 80 [deprecated = true];
 
-  bool apply_client_tester = 1096;
+  bool apply_client_tester = 1096 [deprecated = true];
 
   uint32 asset_class = 81;
 
@@ -305,7 +305,31 @@ message WifiConfig {
 
   bool apply_unbridged_eth_ports = 1113;
 
+  bool disable_sandbox_fail_open = 1115;
+
+  bool apply_disable_sandbox_fail_open = 1116;
+
   uint32 tag = 78;
+
+  bool custom_dns_disabled = 1117;
+
+  bool apply_custom_dns_disabled = 1118 [deprecated = true];
+
+  bool foreflight_enabled = 1119 [deprecated = true];
+
+  bool apply_foreflight_enabled = 1120 [deprecated = true];
+
+  MultiTenantRole multi_tenant_role = 1121;
+
+  bool apply_multi_tenant_role = 1122;
+
+  repeated string tenant_router_ids = 1123;
+
+  bool apply_tenant_router_ids = 1124;
+
+  bool mdns_repeater_over_network_groups = 1125;
+
+  bool apply_mdns_repeater_over_network_groups = 1126;
 
   message BasicServiceSet {
     reserved 1000, 1001, 1002, 1004, 1006, 2000, 1012, 1014, 1016;
@@ -326,6 +350,8 @@ message WifiConfig {
       AuthRadius auth_radius = 2005;
 
       AuthOpenEncrypted auth_open_encrypted = 2006;
+
+      AuthOnboardRadius auth_onboard_radius = 2007;
     }
 
     Band band = 1011;
@@ -368,6 +394,8 @@ message WifiConfig {
 
     bool dhcp_disabled = 1015;
 
+    bool dns_disabled = 1034;
+
     uint32 dhcpv4_lease_duration_s = 1016;
 
     string domain = 1011;
@@ -400,9 +428,33 @@ message WifiConfig {
 
     repeated DnsForwardRule dns_forward_rules = 1028;
 
-    bool disable_when_offline = 1029;
+    bool disable_when_offline_old = 1029 [deprecated = true];
 
     repeated StaticRoute static_routes = 1030;
+
+    bool disable_when_offline = 1031;
+
+    GeofenceAction geofence_action = 1038;
+
+    TlsConfig onboard_radius_tls_config_old = 1032 [deprecated = true];
+
+    TlsConfig onboard_radius_tls_config = 1033;
+
+    bool get_lease_dhcp = 1035;
+
+    bool default_route_disabled = 1036;
+
+    string hotspot20_domain = 1037;
+
+    bool gdl90_enabled = 1039;
+
+    enum GeofenceAction {
+      NONE = 0;
+
+      DISABLE_RADIOS_AND_BLOCK_TRAFFIC = 1;
+
+      BLOCK_TRAFFIC = 2;
+    }
   }
 
   message UnbridgedEthPort {
@@ -413,6 +465,14 @@ message WifiConfig {
     string gateway = 3;
 
     repeated StaticRoute static_routes = 4;
+
+    oneof wan {
+      WanNone wan_none = 5;
+
+      WanStarlinkRouterPair wan_starlink_router_pair = 6;
+    }
+
+    uint32 bridged_network_group_override = 7;
 
     message StaticRoute {
       string subnet = 1;
@@ -488,6 +548,21 @@ message WifiConfig {
 
     VHT_BANDWIDTH_80_PLUS_80_MHZ = 4;
   }
+
+  enum MultiTenantRole {
+    MULTI_TENANT_ROLE_NONE = 0;
+
+    MULTI_TENANT_ROLE_HOST = 1;
+
+    MULTI_TENANT_ROLE_TENANT = 2;
+  }
+}
+
+message WanNone {
+}
+
+message WanStarlinkRouterPair {
+  bool client_vlan_first = 1;
 }
 
 message WeeklyBlockSchedule {
@@ -554,11 +629,14 @@ message AuthRadius {
   Protocol transport = 5;
 }
 
+message AuthOnboardRadius {
+}
+
 message NoTrafficControl {
 }
 
 message AckSuppression {
-  uint32 ack_mark = 1;
+  uint32 ack_mark = 1 [deprecated = true];
 
   float htb_ack_queue_rate = 2;
 
@@ -572,7 +650,7 @@ message AckSuppression {
 }
 
 message CakeRateLimit {
-  uint32 host_mark = 1;
+  uint32 host_mark = 1 [deprecated = true];
 
   float bandwidth = 2;
 

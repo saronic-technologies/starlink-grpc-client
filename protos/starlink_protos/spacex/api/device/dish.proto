@@ -2,6 +2,10 @@ syntax = "proto3";
 
 package SpaceX.API.Device;
 
+import "google/protobuf/timestamp.proto";
+
+import "spacex/api/device/account_shard.proto";
+
 import "spacex/api/device/common.proto";
 
 import "spacex/api/device/dish_config.proto";
@@ -10,7 +14,15 @@ import "spacex/api/device/rssi_scan.proto";
 
 import "spacex/api/satellites/network/ut_disablement_codes.proto";
 
-import "spacex/api/telemetron/public/integrations/ut_pop_link_report.proto";
+import "spacex/api/telemetron/public/integrations/enums/mini2_battery_bringup_state.proto";
+
+import "spacex/api/telemetron/public/integrations/enums/mini2_battery_led_state.proto";
+
+import "spacex/api/telemetron/public/integrations/enums/mini2_dish_led_state.proto";
+
+import "spacex/api/telemetron/public/integrations/enums/user_power_source.proto";
+
+import "spacex/api/telemetron/public/integrations/rate_limit_reason.proto";
 
 option go_package = "spacex.com/api/device";
 
@@ -19,6 +31,44 @@ message DishStowRequest {
 }
 
 message DishStowResponse {
+}
+
+message DishAviationTestRequest {
+  float thermal_demand_fraction = 1;
+
+  bool apply_thermal_demand_fraction = 2;
+
+  EthSpeed eth_speed = 3;
+
+  bool apply_eth_speed = 4;
+
+  uint32 eth_amplitude_registers = 5;
+
+  bool apply_eth_amplitude_registers = 6;
+
+  enum EthSpeed {
+    ETH_SPEED_100_MBPS = 0;
+
+    ETH_SPEED_1000_MBPS = 1;
+  }
+}
+
+message DishAviationTestResponse {
+}
+
+message ZtlmQueryRequest {
+  google.protobuf.Timestamp query_start_time = 1;
+
+  google.protobuf.Timestamp query_end_time = 2;
+}
+
+message ZtlmQueryResponse {
+}
+
+message UserReportedIssueRequest {
+}
+
+message UserReportedIssueResponse {
 }
 
 message DishGetContextRequest {
@@ -110,7 +160,13 @@ message DishOutage {
 
     SLEEPING = 11;
 
-    MOVING_WHILE_NOT_ALLOWED = 12;
+    SKY_SEARCH = 13;
+
+    INHIBIT_RF = 14;
+
+    reserved 12;
+
+    reserved "MOVING_WHILE_NOT_ALLOWED";
   }
 }
 
@@ -131,13 +187,21 @@ message DishGetHistoryResponse {
 
   repeated float power_in = 1010;
 
+  repeated float power_consumption_w = 1012;
+
   EventLog event_log = 1011;
 }
 
-message DishGetStatusResponse {
-  reserved 1001, 1006, 1013, 1046, 1047;
+message RouterInfo {
+  RouterRole role = 1;
 
-  reserved "phy_rx_beam_snr_avg", "t_center";
+  int64 last_seen = 2;
+}
+
+message DishGetStatusResponse {
+  reserved 1001, 1006, 1013, 1046, 1047, 1054, 1058;
+
+  reserved "phy_rx_beam_snr_avg", "t_center", "battery_stats", "usbc_stats";
 
   DeviceInfo device_info = 1;
 
@@ -224,6 +288,22 @@ message DishGetStatusResponse {
   map<string, RouterInfo> downstream_routers = 1050;
 
   AccountShard account_shard = 1051;
+
+  bool mac_flag = 1052;
+
+  NatFlag nat_flag = 1053;
+
+  bool user_debug_mode_enabled = 1055;
+
+  bool treat_as_metered = 1056;
+
+  float signal_quality = 1057;
+
+  PowerSourceStats power_source_stats = 1059;
+
+  bool battery_ut_power_off_rf_idle_active = 1060;
+
+  bool battery_ut_insufficient_power_rf_idle_active = 1061;
 }
 
 message DishGetObstructionMapRequest {
@@ -244,9 +324,9 @@ message DishGetObstructionMapResponse {
 }
 
 message DishAlerts {
-  reserved 13;
+  reserved 7, 12, 13, 15;
 
-  reserved "moving_fast_while_not_aviation";
+  reserved "roaming", "moving_fast_while_not_aviation", "moving_while_not_mobile", "moving_too_fast_for_policy";
 
   bool motors_stuck = 1;
 
@@ -262,8 +342,6 @@ message DishAlerts {
 
   bool slow_ethernet_speeds_100 = 18;
 
-  bool roaming = 7;
-
   bool install_pending = 8;
 
   bool is_heating = 9;
@@ -272,10 +350,6 @@ message DishAlerts {
 
   bool is_power_save_idle = 11;
 
-  bool moving_while_not_mobile = 12;
-
-  bool moving_too_fast_for_policy = 15;
-
   bool dbf_telem_stale = 14;
 
   bool low_motor_current = 16;
@@ -283,6 +357,14 @@ message DishAlerts {
   bool lower_signal_than_predicted = 17;
 
   bool obstruction_map_reset = 19;
+
+  bool dish_water_detected = 20;
+
+  bool router_water_detected = 21;
+
+  bool upsu_router_port_slow = 22;
+
+  bool no_ethernet_link = 23;
 }
 
 message DishReadyStates {
@@ -307,6 +389,8 @@ message DishGpsStats {
   bool no_sats_after_ttff = 3;
 
   bool inhibit_gps = 4;
+
+  AttitudeEstimationState pnt_filter_convergence_state = 5;
 }
 
 message SoftwareUpdateStats {
@@ -353,6 +437,8 @@ message DishObstructionStats {
   float valid_s = 4;
 
   uint32 patches_valid = 10;
+
+  bool map_valid = 11;
 
   float avg_prolonged_obstruction_duration_s = 6;
 
@@ -407,6 +493,48 @@ message DishApsStats {
   bool debug_port_locked = 8;
 
   int32 board_rev = 9;
+}
+
+message DishBatteryStats {
+  reserved 3;
+
+  reserved "power_source";
+
+  uint32 state_of_charge = 1;
+
+  bool is_charging = 2;
+
+  bool battery_attached = 4;
+
+  float power_w = 5;
+
+  uint32 time_to_charge_minutes = 6;
+
+  uint32 time_to_empty_minutes = 7;
+
+  float temperature_c = 8;
+}
+
+message PowerSourceStats {
+  reserved 1;
+
+  reserved "power_sources";
+
+  SpaceX.API.Telemetron.Public.Integrations.UserPowerSource.AutoEnum power_source = 4;
+
+  DishBatteryStats battery_stats = 2;
+
+  DishUsbcStats usbc_stats = 3;
+}
+
+message DishUsbcStats {
+  float power_w = 1;
+
+  float max_power_w = 2;
+
+  bool source_detected = 3;
+
+  bool sink_detected = 4;
 }
 
 message InitializationDurationSeconds {
@@ -487,6 +615,34 @@ message DishGetConfigResponse {
   DishConfig dish_config = 1;
 }
 
+message DishSetAutoOffRequest {
+  bool loss_of_ext_power_auto_off_enabled = 1;
+
+  uint32 loss_of_ext_power_auto_off_timeout_seconds = 2;
+
+  bool no_burst_auto_off_enabled = 3;
+
+  uint32 no_burst_auto_off_timeout_seconds = 4;
+}
+
+message DishSetAutoOffResponse {
+  bool loss_of_ext_power_auto_off_enabled = 1;
+
+  uint32 loss_of_ext_power_auto_off_timeout_seconds = 2;
+
+  bool no_burst_auto_off_enabled = 3;
+
+  uint32 no_burst_auto_off_timeout_seconds = 4;
+}
+
+message DishInhibitRfRequest {
+  bool inhibit_rf = 1;
+}
+
+message DishInhibitRfResponse {
+  bool inhibit_rf = 1;
+}
+
 message DishInhibitGpsRequest {
   bool inhibit_gps = 1;
 }
@@ -532,6 +688,15 @@ message ResetButtonRequest {
 }
 
 message ResetButtonResponse {
+}
+
+message DishStartTestModeServerRequest {
+  bool set_enabled = 1;
+
+  bool use_mtls = 2;
+}
+
+message DishStartTestModeServerResponse {
 }
 
 message PLCStats {
@@ -580,6 +745,54 @@ message PLCPortStats {
 
     MOISTURE_DETECTED = 3;
   }
+}
+
+message DishLedRequest {
+  SpaceX.API.Telemetron.Public.Integrations.Mini2DishLedState.AutoEnum dish = 1;
+
+  SpaceX.API.Telemetron.Public.Integrations.Mini2BatteryLedState.AutoEnum battery = 2;
+}
+
+message DishLedResponse {
+}
+
+message DishBatteryRequest {
+}
+
+message DishBatteryResponse {
+  bool battery_present = 1;
+
+  SpaceX.API.Telemetron.Public.Integrations.Mini2BatteryBringupState.AutoEnum bringup_state = 2;
+
+  bool overvoltage_fault = 3;
+
+  bool pack_ground_short = 4;
+
+  int32 batfet = 5;
+
+  uint32 safety_alert = 6;
+
+  uint32 safety_status = 7;
+
+  uint32 permanent_failure_alert = 8;
+
+  uint32 permanent_failure_status = 9;
+
+  int32 i2c_errors = 10;
+
+  double pack_voltage_v = 11;
+
+  uint32 state_of_charge = 12;
+
+  bool is_charging = 13;
+
+  double charge_current_a = 14;
+
+  double battery_temperature_c = 15;
+
+  uint64 serial_high = 16;
+
+  uint64 serial_low = 17;
 }
 
 enum UserMobilityClass {
@@ -708,6 +921,50 @@ enum RebootReason {
   REBOOT_REASON_XP70_SACS = 15;
 
   REBOOT_REASON_INE_FAILED = 16;
+
+  REBOOT_REASON_KERNEL_TAINTED = 17;
+
+  REBOOT_REASON_MINI2_AUTO_OFF = 18 [deprecated = true];
+
+  REBOOT_REASON_BATTERY_AUTO_OFF = 19 [deprecated = true];
+
+  REBOOT_REASON_BATTERY_LOSS_OF_EXT_POWER_AUTO_OFF = 20;
+
+  REBOOT_REASON_BATTERY_NO_BURST_AUTO_OFF = 21;
+
+  REBOOT_REASON_BUTTON_POWER_OFF = 22;
+
+  REBOOT_REASON_MCU_BUTTON_POWER_OFF = 23;
+
+  REBOOT_REASON_HARD_POWER_DOWN = 100;
+
+  REBOOT_REASON_ERROR_FILE_MISSING = 200;
+
+  REBOOT_REASON_ERROR_CRC_MISMATCH = 201;
+
+  REBOOT_REASON_ERROR_EDR_TIMEOUT = 202;
+
+  REBOOT_REASON_ERROR_UNSUPPORTED_VERSION = 203;
+
+  REBOOT_REASON_ERROR_BOOT_COUNT_MISMATCH = 204;
+}
+
+enum RouterRole {
+  UNSPECIFIED = 0;
+
+  CONTROLLER = 1;
+
+  REPEATER = 2;
+
+  BYPASSED = 3;
+}
+
+enum NatFlag {
+  NAT_UNKNOWN = 0;
+
+  NAT_DISABLED = 1;
+
+  NAT_ENABLED = 2;
 }
 
 enum DishState {

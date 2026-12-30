@@ -35,7 +35,7 @@ impl DishClient {
             id: 0,
             epoch_id: 0,
             target_id: "".into(),
-            request: Some(RequestOneof::GetStatus(GetStatusRequest {})),
+            request: Some(RequestOneof::GetStatus(GetStatusRequest::default())),
         };
 
         let response = self
@@ -59,7 +59,7 @@ impl DishClient {
                     id: 1,
                     epoch_id: 0,
                     target_id: "".into(),
-                    request: Some(RequestOneof::GetStatus(GetStatusRequest {})),
+                    request: Some(RequestOneof::GetStatus(GetStatusRequest::default())),
                 })),
             };
             Some((msg, ()))
@@ -103,7 +103,7 @@ impl DishClient {
                         id: 1,
                         epoch_id: 0,
                         target_id: "".into(),
-                        request: Some(RequestOneof::GetStatus(GetStatusRequest {})),
+                        request: Some(RequestOneof::GetStatus(GetStatusRequest::default())),
                     })),
                 };
                 println!("→ Outbound request: GetStatusRequest");
